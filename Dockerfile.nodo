@@ -1,8 +1,8 @@
-# Imagen de nodo preparada para los tres modelos. Todo con version fija y solo CPU,
-# para que ningun trabajo instale nada mientras corre
+# imagen de los nodos, ya trae todo para los 3 modelos con versiones fijas y solo cpu
+# asi ningun trabajo tiene que instalar nada mientras corre
 FROM python:3.11.9-slim
 
-# PyTorch version CPU (sin CUDA, pesa mucho menos)
+# pytorch version cpu, sin cuda pesa mucho menos
 RUN pip install --no-cache-dir torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir numpy==1.26.4 pandas==2.2.2 scikit-learn==1.5.1 \
     grpcio==1.66.1 grpcio-tools==1.66.1 protobuf==5.27.2

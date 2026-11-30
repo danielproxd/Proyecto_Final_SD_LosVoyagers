@@ -1,4 +1,4 @@
-# health check para docker. Uso: python healthcheck.py coordinador|nodo
+# health check que usa docker, python healthcheck.py coordinador o nodo
 import os
 import sys
 import time
@@ -13,7 +13,7 @@ def coordinador():
 
 
 def nodo():
-    # listo = tiene sus datos, y el ultimo heartbeat que si llego fue hace poco
+    # el nodo esta bien si tiene sus datos y su ultimo heartbeat llego hace poco
     if not os.path.exists("/tmp/nodo_listo"):
         raise SystemExit("sin datos")
     with open("/tmp/nodo_ultimo_hb") as f:

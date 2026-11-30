@@ -1,12 +1,11 @@
-# Preparacion de datos (se corre UNA sola vez, antes de medir).
-# Lee nuScenes con su biblioteca y genera en la carpeta de salida:
-#   objetos.csv        una fila por objeto anotado
-#   recortes.npy       recorte de cada objeto en la camara, 64x64x3 (uint8)
-#   recortes_meta.csv  escena, grupo y etiqueta de cada recorte
-#   particion.json     que escenas van a train / val / test
-#   version.txt        hash de los archivos (sirve para el job_id)
-#
-# Uso: python preparar_datos.py --nuscenes /nuscenes --version v1.0-mini --salida /datos
+# preparacion de datos, se corre una sola vez antes de medir
+# lee nuscenes con su libreria y saca:
+# objetos.csv - una fila por objeto
+# recortes.npy - el recorte de cada objeto en la camara de 64x64
+# recortes_meta.csv - escena, grupo y etiqueta de cada recorte
+# particion.json - que escenas van a train, val y test
+# version.txt - hash de los archivos, se usa en el job_id
+# uso: python preparar_datos.py --nuscenes /nuscenes --version v1.0-mini --salida /datos
 import argparse
 import csv
 import hashlib
@@ -25,7 +24,7 @@ GRUPOS = {"vehiculo": 0, "peaton": 1, "otros": 2}
 
 
 def grupo_de(categoria):
-    # agrupacion de categorias para la CNN (la puede cambiar el profe)
+    # como agrupamos las categorias para la cnn
     if categoria.startswith("vehicle."):
         return "vehiculo"
     if categoria.startswith("human.pedestrian."):
@@ -52,7 +51,7 @@ def main():
         print(f"Escena {nombre}...", flush=True)
         while token:
             muestra = nusc.get("sample", token)
-            # posicion del vehiculo (ego) en este momento, para sacar la distancia
+            # posicion del coche (ego) para sacar la distancia al objeto
             sd_lidar = nusc.get("sample_data", muestra["data"]["LIDAR_TOP"])
             ego = nusc.get("ego_pose", sd_lidar["ego_pose_token"])
             ego_xy = np.array(ego["translation"][:2])
@@ -70,7 +69,7 @@ def main():
                     "num_lidar_pts": ann["num_lidar_pts"], "num_radar_pts": ann["num_radar_pts"],
                     "velocidad": velocidad})
 
-            # recortes: el objeto puede salir en varias camaras, me quedo con el recorte mas grande
+            # un objeto puede salir en varias camaras, nos quedamos con el recorte mas grande
             for cam in CAMARAS:
                 ruta_img, cajas, K = nusc.get_sample_data(muestra["data"][cam], box_vis_level=BoxVisibility.ANY)
                 if not cajas:
@@ -97,7 +96,7 @@ def main():
         w.writeheader()
         w.writerows(filas)
 
-    # recortes en el mismo orden que objetos.csv para que sea reproducible
+    # los recortes van en el mismo orden que objetos.csv para que siempre salga igual
     por_token = {f["token"]: f for f in filas}
     tokens = [f["token"] for f in filas if f["token"] in recortes]
     imgs = np.stack([recortes[t][1] for t in tokens]) if tokens else np.zeros((0, TAM, TAM, 3), np.uint8)
@@ -111,7 +110,7 @@ def main():
 
     shutil.copy(a.particion, os.path.join(a.salida, "particion.json"))
 
-    # version de los datos = hash del contenido. Si alguien cambia los datos cambian los job_id
+    # la version es un hash de los archivos, si cambian los datos cambian los job_id
     h = hashlib.sha256()
     for archivo in ("objetos.csv", "recortes.npy", "recortes_meta.csv", "particion.json"):
         with open(os.path.join(a.salida, archivo), "rb") as f:

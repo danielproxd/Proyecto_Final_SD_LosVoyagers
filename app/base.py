@@ -1,9 +1,8 @@
-# Ejecucion NO distribuida del conjunto de referencia (T_base).
-# Corre los 34 trabajos uno tras otro en un solo contenedor, sin coordinador ni gRPC.
-# Uso: python base.py --salida base_r1.json
+# corrida sin distribuir para sacar el T_base
+# corre los 34 trabajos uno por uno en un solo contenedor, sin coordinador y sin grpc
+# uso: python base.py --salida base_r1.json
 import os
-# un hilo por trabajo en numpy/BLAS (el paralelismo viene de correr varios trabajos a la vez).
-# se pone antes de importar numpy y torch para que si haga efecto
+# igual que en el nodo, un hilo por trabajo para que las metricas salgan iguales
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, os.environ.get("HILOS_POR_TRABAJO", "1"))
 import argparse

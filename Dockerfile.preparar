@@ -1,4 +1,4 @@
-# Imagen solo para la preparacion de datos (se usa una vez). Tiene la biblioteca de nuScenes
+# imagen solo para preparar los datos, trae la libreria de nuscenes
 FROM python:3.10.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \

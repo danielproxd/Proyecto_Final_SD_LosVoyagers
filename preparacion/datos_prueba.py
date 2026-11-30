@@ -1,7 +1,6 @@
-# Genera datos FALSOS con el mismo formato que preparar_datos.py.
-# Solo sirve para probar que el sistema levanta sin tener nuScenes descargado.
-# NO usar para el reporte ni la bitacora.
-# Uso: python datos_prueba.py --salida ../datos
+# genera datos falsos con el mismo formato que preparar_datos.py
+# solo para probar que el sistema jala sin tener nuscenes, NO usarlos para el reporte ni la bitacora
+# uso: python datos_prueba.py --salida ../datos
 import argparse
 import csv
 import json

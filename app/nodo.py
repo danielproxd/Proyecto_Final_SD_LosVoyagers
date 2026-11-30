@@ -1,8 +1,8 @@
-# Nodo (worker). Pide trabajo al coordinador cuando tiene lugar, lo corre en un proceso aparte
-# y manda avance, checkpoints y el resultado. Tambien manda heartbeat cada HB_SEG segundos.
+# nodo (worker), le pide trabajo al coordinador cuando tiene lugar y lo corre en otro proceso
+# manda el avance, los checkpoints y el resultado, y un heartbeat cada 2 seg
 import os
-# un hilo por trabajo en numpy/BLAS (el paralelismo viene de correr varios trabajos a la vez).
-# se pone antes de importar numpy y torch para que si haga efecto
+# un hilo por trabajo, el paralelismo sale de correr varios trabajos a la vez
+# tiene que ir antes de importar numpy y torch si no no hace efecto
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, os.environ.get("HILOS_POR_TRABAJO", "1"))
 import json
@@ -22,22 +22,22 @@ import entrenamiento_pb2_grpc as pb_grpc
 COORDINADOR = os.environ.get("COORDINADOR", "coordinador:50051")
 DIR_DATOS = os.environ.get("DIR_DATOS", "/datos")
 DIR_TRABAJO = os.environ.get("DIR_TRABAJO", "/trabajo")
-# se le agrega un sufijo al azar para que dos nodos nunca tengan el mismo id
-# (por ejemplo si alguien pone el mismo NODO_ID en dos computadoras, o si el nodo se reinicia)
+# le ponemos un pedazo al azar al id para que nunca haya dos nodos con el mismo
+# (nos paso en las pruebas con dos nodos que tenian el mismo NODO_ID)
 NODO_ID = (os.environ.get("NODO_ID") or socket.gethostname()[:8]) + "-" + os.urandom(2).hex()
 HB_SEG = float(os.environ.get("HB_SEG", 2))
-# bulkhead: cuantos trabajos de cada tipo a la vez, y cuantos en total
+# bulkhead, cuantos trabajos de cada tipo puede correr a la vez y cuantos en total
 CAPACIDAD = json.loads(os.environ.get("CAPACIDAD", '{"lineal": 2, "mlp": 2, "cnn": 1}'))
 MAX_SLOTS = int(os.environ.get("MAX_SLOTS", 2))
 HILOS_POR_TRABAJO = int(os.environ.get("HILOS_POR_TRABAJO", 1))
-# para simular un nodo lento en la demo (segundos extra por epoca)
+# para la demo del nodo lento, segundos de mas en cada epoca
 RETRASO_EPOCA = float(os.environ.get("RETRASO_EPOCA", 0))
 ARCHIVO_LISTO = "/tmp/nodo_listo"
 ARCHIVO_HB = "/tmp/nodo_ultimo_hb"
 
 
 def proceso_trabajo(asig, cola, cancelar):
-    """corre dentro de un proceso hijo. Asi el trabajo usa su propio CPU y se puede matar"""
+    # esto corre en un proceso hijo, asi usa su propio cpu y si hay que cancelarlo se mata
     try:
         import torch
         torch.set_num_threads(HILOS_POR_TRABAJO)
@@ -58,7 +58,7 @@ def proceso_trabajo(asig, cola, cancelar):
         if metricas is None:
             cola.put(("cancelado", None, None))
             return
-        # escritura atomica: se escribe en una carpeta .tmp y al final se renombra
+        # escritura atomica, primero a una carpeta .tmp y al final se renombra
         final = os.path.join(DIR_TRABAJO, asig["job_id"])
         tmp = final + f".tmp{os.getpid()}"
         os.makedirs(tmp, exist_ok=True)
@@ -82,12 +82,12 @@ class Nodo:
         self.activos = {}     # job_id -> modelo
         self.listo = False
         self.version = comun.leer_version_datos(DIR_DATOS)
-        # forkserver: un proceso limpio que ya tiene torch y sklearn importados.
-        # cada trabajo es un fork de ese proceso, asi no se tarda 2-3 s importando torch cada vez
+        # forkserver ya tiene torch y sklearn importados, cada trabajo sale de ahi
+        # sin esto se tardaba como 2-3 seg en importar torch en cada trabajo
         self.ctx = mp.get_context("forkserver")
         self.ctx.set_forkserver_preload(["pipelines", "pipelines.cnn", "pipelines.mlp", "pipelines.lineal"])
 
-    # ---------- health check ----------
+    # health check
     def revisar_datos(self):
         faltan = [a for a in ("objetos.csv", "recortes.npy", "recortes_meta.csv", "particion.json",
                               "version.txt") if not os.path.exists(os.path.join(DIR_DATOS, a))]
@@ -119,7 +119,7 @@ class Nodo:
                 print(f"[heartbeat] no llego ({e.code().name})", flush=True)
             time.sleep(HB_SEG)
 
-    # ---------- bulkhead ----------
+    # bulkhead
     def libres(self):
         with self.lock:
             if len(self.activos) >= MAX_SLOTS:
@@ -129,9 +129,9 @@ class Nodo:
                 usados[m] = usados.get(m, 0) + 1
             return [m for m in comun.MODELOS if usados.get(m, 0) < CAPACIDAD.get(m, 0)]
 
-    # ---------- un trabajo ----------
+    # correr un trabajo
     def supervisar(self, asig):
-        """hilo que vigila el proceso del trabajo y habla con el coordinador por el"""
+        # hilo que vigila el proceso del trabajo y le avisa al coordinador como va
         jid = asig.job_id
         datos = {"job_id": jid, "modelo": asig.modelo, "config_json": asig.config_json,
                  "semilla": asig.semilla, "checkpoint": asig.checkpoint}
@@ -149,7 +149,7 @@ class Nodo:
                     if not p.is_alive():
                         self.reportar(asig, False, error="el proceso del trabajo murio")
                         return
-                    # el nodo tambien respeta el plazo: si se pasa, deja de gastar CPU
+                    # si ya se paso del plazo lo matamos para no gastar cpu de a gratis
                     if time.time() - t0 > asig.plazo_seg + 10:
                         print(f"[plazo] {jid} se paso del plazo, lo detengo", flush=True)
                         p.terminate()
@@ -199,7 +199,7 @@ class Nodo:
         except grpc.RpcError as e:
             print(f"[error] no se pudo entregar {asig.job_id}: {e.code().name}", flush=True)
 
-    # ---------- ciclo principal (consumidor competidor) ----------
+    # ciclo principal, aqui el nodo pide trabajo (consumidores competidores)
     def correr(self):
         print(f"Nodo {NODO_ID} | coordinador {COORDINADOR} | capacidad {CAPACIDAD} max {MAX_SLOTS} | "
               f"datos {self.version}", flush=True)

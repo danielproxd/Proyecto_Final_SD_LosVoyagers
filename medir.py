@@ -1,12 +1,9 @@
-# Medicion de la reduccion de tiempo. Se corre en la computadora (no en un contenedor),
-# porque necesita levantar y tirar los contenedores. Solo usa python normal, sirve en Windows.
-#
-#   python medir.py --nodos 1 2 4 --repeticiones 3
-#   python medir.py --solo-reporte          (vuelve a armar el reporte con lo que ya se midio)
-#
-# T_base       = docker compose run base (34 trabajos en secuencia, un contenedor, sin el sistema)
-# T_distribuido = desde "docker compose up" hasta que el cliente recibe el ultimo resultado,
-#                 o sea que cuenta el arranque de los contenedores
+# script para medir la reduccion de tiempo
+# se corre en la compu no en un contenedor porque tiene que prender y apagar los contenedores
+# python medir.py --nodos 1 2 4 --repeticiones 3
+# python medir.py --solo-reporte   (solo vuelve a hacer el reporte)
+# T_base = los 34 trabajos uno por uno en un contenedor sin el sistema
+# T_distribuido = desde el docker compose up hasta que llega el ultimo resultado (cuenta el arranque)
 import argparse
 import json
 import os
@@ -43,7 +40,7 @@ def medir(nodos, reps):
     t = cargar_tiempos()
     sh("build")
     for r in range(1, reps + 1):
-        print(f"\n===== repeticion {r}: base (sin distribuir) =====", flush=True)
+        print(f"\n--- repeticion {r}, base sin distribuir ---", flush=True)
         sh("down", "-v", "--remove-orphans")
         t0 = time.time()
         sh("run", "--rm", "--no-deps", "base", "python", "base.py", "--salida", f"base_r{r}.json")
@@ -51,8 +48,8 @@ def medir(nodos, reps):
         guardar_tiempos(t)
 
         for n in nodos:
-            print(f"\n===== repeticion {r}: {n} nodo(s) =====", flush=True)
-            sh("down", "-v", "--remove-orphans")     # -v borra el estado del coordinador, si no todo saldria del cache
+            print(f"\n--- repeticion {r}, {n} nodo(s) ---", flush=True)
+            sh("down", "-v", "--remove-orphans")     # con -v se borra el estado, si no todo saldria guardado por la idempotencia
             t0 = time.time()
             sh("up", "-d", "--scale", f"nodo={n}", "coordinador", "nodo")
             sh("run", "--rm", "--no-deps", "cliente", "python", "cliente.py", "referencia",
@@ -69,7 +66,7 @@ def resumen(valores):
 
 
 def comparar(base, dist):
-    """compara metricas trabajo por trabajo. Regresa {modelo: (max_dif_relativa, iguales, total)}"""
+    # compara las metricas de cada trabajo contra la base
     salida = {}
     for jid, b in base["trabajos"].items():
         modelo = b["modelo"]
