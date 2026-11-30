@@ -1,0 +1,6 @@
+{
+  "nota": "particion por escena de nuScenes mini. 6 escenas de entrenamiento, 2 de validacion y 2 de prueba. Si el profe da otra, se reemplaza este archivo y se corre otra vez la preparacion",
+  "train": ["scene-0061", "scene-0103", "scene-0655", "scene-0757", "scene-0916", "scene-1094"],
+  "val": ["scene-0553", "scene-1077"],
+  "test": ["scene-0796", "scene-1100"]
+}

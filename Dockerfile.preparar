@@ -1,0 +1,11 @@
+# Imagen solo para la preparacion de datos (se usa una vez). Tiene la biblioteca de nuScenes
+FROM python:3.10.14-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir numpy==1.26.4 nuscenes-devkit==1.1.11 pillow==10.4.0
+
+ENV PYTHONUNBUFFERED=1
+WORKDIR /prep
+COPY preparacion/ ./
+CMD ["python", "preparar_datos.py", "--nuscenes", "/nuscenes", "--version", "v1.0-mini", "--salida", "/datos"]
