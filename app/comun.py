@@ -1,4 +1,4 @@
-# Cosas que usan varios componentes: modelos validos, job_id, grids y el reintento con backoff
+# funciones que usan el coordinador, los nodos y el cliente
 import hashlib
 import itertools
 import json
@@ -10,8 +10,8 @@ import grpc
 
 MODELOS = ("lineal", "mlp", "cnn")
 
-# valores por defecto de cada modelo. Si el usuario no manda un campo se usa este.
-# Asi {} y la config completa con los defaults dan el mismo job_id
+# defaults de cada modelo, si el usuario no manda algo se usa esto
+# asi mandar {} o mandar todo con los defaults da el mismo job_id
 DEFAULTS = {
     "lineal": {"tipo": "ridge", "alpha": 1.0, "normalizar": True, "objetivo": "num_lidar_pts"},
     "mlp": {"capas": [64, 32], "lr": 0.001, "epocas": 30, "lote": 64,
@@ -21,7 +21,7 @@ DEFAULTS = {
 
 OBJETIVOS = ("num_lidar_pts", "num_radar_pts", "velocidad")
 
-# conjunto de referencia del proyecto (34 trabajos)
+# conjunto de referencia que pide el profe, 8 + 18 + 8 = 34 trabajos
 GRIDS_REFERENCIA = {
     "lineal": {"grid": {"tipo": ["ridge", "lasso"], "alpha": [0.01, 0.1, 1, 10]},
                "base": {}},
@@ -39,7 +39,7 @@ class ErrorConfig(Exception):
 
 
 def normalizar_config(modelo, config):
-    """Valida el modelo y la config. Regresa la config completa (con defaults)."""
+    # revisa que el modelo y la config esten bien y regresa la config ya con los defaults
     if modelo not in MODELOS:
         raise ErrorConfig(f"modelo '{modelo}' no soportado, solo: {', '.join(MODELOS)}")
     if not isinstance(config, dict):
@@ -51,7 +51,7 @@ def normalizar_config(modelo, config):
     c = dict(base)
     c.update(config)
 
-    # revisiones basicas para no mandar basura a los nodos
+    # revisiones para no mandarle cosas raras a los nodos
     if modelo == "lineal":
         if c["tipo"] not in ("ridge", "lasso", "ols"):
             raise ErrorConfig("tipo debe ser ridge, lasso u ols")
@@ -89,7 +89,7 @@ def _hash(obj):
 
 
 def calcular_job_id(modelo, config, version_datos, semilla):
-    """job_id determinista: mismo modelo+config+datos+semilla = mismo id"""
+    # el job_id sale de un hash, mismo modelo, config, datos y semilla = mismo id
     return _hash({"modelo": modelo, "config": config, "datos": version_datos, "semilla": semilla})
 
 
@@ -99,7 +99,7 @@ def calcular_grid_id(modelo, grid, base, version_datos, semilla):
 
 
 def combinaciones(grid):
-    """{'a':[1,2],'b':[3]} -> [{'a':1,'b':3},{'a':2,'b':3}]"""
+    # saca todas las combinaciones del grid ej {'a':[1,2],'b':[3]} -> [{'a':1,'b':3},{'a':2,'b':3}]
     if not grid:
         return [{}]
     claves = sorted(grid)
@@ -118,14 +118,14 @@ def leer_version_datos(dir_datos):
         return "sin-datos"
 
 
-# ---------------- retry con backoff ----------------
-# solo se reintentan errores pasajeros. INVALID_ARGUMENT por ejemplo no tiene caso reintentarlo
+# retry con backoff
+# solo se reintenta si el error es pasajero, un INVALID_ARGUMENT va a fallar igual entonces ese no
 REINTENTABLES = {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED,
                  grpc.StatusCode.RESOURCE_EXHAUSTED}
 
 
 def con_reintento(fn, *args, intentos=6, base=0.5, maximo=8.0, nombre="llamada", **kwargs):
-    """Llama fn y si falla por algo pasajero espera base*2^n (+ jitter) y vuelve a intentar"""
+    # si falla espera 0.5, 1, 2, 4 seg... con un poco de azar (jitter) y lo vuelve a intentar
     for n in range(intentos):
         try:
             return fn(*args, **kwargs)
@@ -133,7 +133,7 @@ def con_reintento(fn, *args, intentos=6, base=0.5, maximo=8.0, nombre="llamada",
             if e.code() not in REINTENTABLES or n == intentos - 1:
                 raise
             espera = min(maximo, base * (2 ** n))
-            espera = random.uniform(espera / 2, espera)   # jitter para que no reintenten todos al mismo tiempo
+            espera = random.uniform(espera / 2, espera)   # jitter, para que no reintenten todos al mismo tiempo
             print(f"[reintento] {nombre} fallo ({e.code().name}), intento {n + 1}/{intentos}, "
                   f"espero {espera:.1f}s", flush=True)
             time.sleep(espera)

@@ -1,6 +1,6 @@
-# Sistema completo en una computadora:
-#   docker compose up -d --build --scale nodo=4
-# Cliente:     docker compose run --rm cliente python cliente.py referencia
+# todo el sistema en una compu
+# docker compose up -d --build --scale nodo=4
+# para mandar trabajos: docker compose run --rm cliente python cliente.py referencia
 name: pipelines_sd
 
 services:
@@ -61,7 +61,7 @@ services:
           memory: 3G
     networks: [red-sd]
 
-  # ---- los de abajo no se levantan con "up", se usan con "docker compose run" ----
+  # estos de abajo no se prenden con up, se usan con docker compose run
   cliente:
     image: sd-ligera:1.0
     pull_policy: never
@@ -90,7 +90,7 @@ services:
           cpus: "2"
           memory: 3G
 
-  # nodo lento para la demo del timeout: docker compose --profile demo up -d nodo_lento
+  # nodo lento para la demo del timeout, docker compose --profile demo up -d nodo_lento
   nodo_lento:
     image: sd-nodo:1.0
     pull_policy: never
@@ -117,7 +117,7 @@ services:
     image: sd-preparar:1.0
     profiles: ["prep"]
     volumes:
-      - ./nuscenes:/nuscenes:ro    # aqui se descomprime nuScenes mini (v1.0-mini, samples, sweeps, maps)
+      - ./nuscenes:/nuscenes:ro    # aqui va nuscenes mini descomprimido
       - ./datos:/datos
 
 volumes:

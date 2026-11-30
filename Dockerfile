@@ -1,4 +1,4 @@
-# Imagen ligera para el coordinador y el cliente (no necesitan torch ni sklearn)
+# imagen para el coordinador y el cliente, no ocupan torch ni sklearn
 FROM python:3.11.9-slim
 
 RUN pip install --no-cache-dir grpcio==1.66.1 grpcio-tools==1.66.1 protobuf==5.27.2

@@ -1,7 +1,7 @@
-# Para las OTRAS computadoras del equipo (igual que en la practica P2.4).
-# Cada PC necesita su copia de la carpeta datos/ y la IP de la PC del coordinador.
-#   Windows (PowerShell):  $env:IP_COORDINADOR="148.220.214.199"; $env:NOMBRE="diego"
-#   docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
+# para levantar nodos en las otras compus (como en la practica P2.4)
+# cada compu necesita su copia de datos/ y la ip de la compu del coordinador
+# en powershell: $env:IP_COORDINADOR="148.220.214.199"; $env:NOMBRE="diego"
+# docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
 name: pipelines_sd_remoto
 
 services:

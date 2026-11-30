@@ -1,8 +1,8 @@
-# Coordinador con cola de trabajos.
-# - recibe peticiones (un trabajo o un grid search) y las convierte en trabajos con job_id
-# - los nodos le piden trabajo cuando tienen lugar (consumidores competidores)
-# - vigila heartbeats y plazos, y reasigna los trabajos de nodos caidos o lentos
-# - guarda su estado en disco para poder recuperarse si se cae
+# coordinador con la cola de trabajos
+# recibe las peticiones del cliente (un trabajo o un grid) y las vuelve trabajos con su job_id
+# los nodos le piden trabajo cuando tienen lugar, el no se los manda
+# vigila los heartbeats y los plazos y si un nodo se cae o se tarda reasigna sus trabajos
+# todo lo importante lo guarda en disco por si se cae
 import json
 import os
 import threading
@@ -22,11 +22,11 @@ DIR_DATOS = os.environ.get("DIR_DATOS", "/datos")
 HB_SEG = float(os.environ.get("HB_SEG", 2))           # cada cuanto manda latido un nodo
 HB_FALTAS = int(os.environ.get("HB_FALTAS", 3))       # latidos perdidos para darlo por caido
 MAX_INTENTOS = int(os.environ.get("MAX_INTENTOS", 4))
-# plazo maximo de un trabajo segun el modelo (segundos)
+# plazo maximo de cada trabajo segun el modelo, en segundos
 PLAZOS = {"lineal": float(os.environ.get("PLAZO_LINEAL", 120)),
           "mlp": float(os.environ.get("PLAZO_MLP", 900)),
           "cnn": float(os.environ.get("PLAZO_CNN", 1800))}
-# los trabajos pesados salen primero de la cola, asi no queda una CNN sola al final
+# primero salen las cnn, luego mlp y al final lineal, para que no quede una cnn sola al final
 PRIORIDAD = {"cnn": 0, "mlp": 1, "lineal": 2}
 TERMINALES = ("terminado", "fallido")
 
@@ -36,7 +36,7 @@ def ahora():
 
 
 def escribir_atomico(ruta, datos):
-    """escribe a un .tmp y luego renombra: nadie puede leer el archivo a medias"""
+    # escribe en un .tmp y luego lo renombra, asi nunca queda un archivo a medias
     tmp = ruta + ".tmp"
     modo = "wb" if isinstance(datos, bytes) else "w"
     with open(tmp, modo) as f:
@@ -59,7 +59,7 @@ class Estado:
         os.makedirs(os.path.join(DIR_ESTADO, "checkpoints"), exist_ok=True)
         self.cargar()
 
-    # ---------- persistencia ----------
+    # guardar y cargar el estado
     def ruta_estado(self):
         return os.path.join(DIR_ESTADO, "estado.json")
 
@@ -78,7 +78,7 @@ class Estado:
             datos = json.load(f)
         self.trabajos, self.grids, self.orden = datos["trabajos"], datos["grids"], datos["orden"]
         t = ahora()
-        # a los nodos que conocia les doy un tiempo de gracia para que vuelvan a mandar latido
+        # a los nodos que ya conocia les damos tiempo para que vuelvan a mandar latido
         for nid, n in datos.get("nodos", {}).items():
             n.update(ultimo_hb=t, vivo=True, corriendo=set())
             self.nodos[nid] = n
@@ -92,9 +92,9 @@ class Estado:
             cuenta[j["estado"]] = cuenta.get(j["estado"], 0) + 1
         print(f"Estado recuperado de disco: {cuenta}", flush=True)
 
-    # ---------- trabajos ----------
+    # trabajos
     def agregar_trabajo(self, modelo, config, semilla):
-        """idempotente: si el job_id ya existe regresa el que ya estaba"""
+        # si el job_id ya existe no se crea otro, se regresa el que ya estaba
         config = comun.normalizar_config(modelo, config)
         job_id = comun.calcular_job_id(modelo, config, self.version_datos, semilla)
         with self.lock:
@@ -117,7 +117,7 @@ class Estado:
             return job_id, True
 
     def regresar_a_cola(self, j, motivo):
-        """el trabajo vuelve a pendiente (o se marca fallido si ya no le quedan intentos)"""
+        # regresa el trabajo a pendiente, o lo marca fallido si ya no le quedan intentos
         nodo = self.nodos.get(j["nodo"])
         if nodo:
             nodo["corriendo"].discard(j["job_id"])
@@ -142,7 +142,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
     def __init__(self, est):
         self.e = est
 
-    # ================= usuario =================
+    # funciones para el cliente
     def EnviarTrabajo(self, req, ctx):
         try:
             config = json.loads(req.config_json or "{}")
@@ -229,14 +229,14 @@ class Servicio(pb_grpc.CoordinadorServicer):
             hechos = [self.e.trabajos[i] for i in g["job_ids"] if self.e.trabajos[i]["estado"] == "terminado"]
         if not hechos:
             ctx.abort(grpc.StatusCode.FAILED_PRECONDITION, "ningun trabajo del grid ha terminado")
-        # se elige con validacion, no con prueba
+        # la mejor se elige con validacion no con prueba
         if g["modelo"] == "cnn":
             mejor = max(hechos, key=lambda j: j["metricas"]["exactitud_val"])
         else:
             mejor = min(hechos, key=lambda j: j["metricas"]["rmse_val"])
         return self._resultado(mejor["job_id"], ctx)
 
-    # ================= nodos =================
+    # funciones para los nodos
     def Registrar(self, req, ctx):
         with self.e.lock:
             cap = json.loads(req.capacidad_json or "{}")
@@ -259,8 +259,8 @@ class Servicio(pb_grpc.CoordinadorServicer):
             if not n["vivo"]:
                 print(f"[heartbeat] nodo {req.nodo_id} volvio", flush=True)
             n.update(vivo=True, listo=req.listo, ultimo_hb=ahora())
-            # si el coordinador cree que el nodo corre algo que el nodo ya no tiene, se regresa a la cola
-            # (pasa por ejemplo si el coordinador se reinicio)
+            # si segun nosotros el nodo tiene un trabajo pero el nodo ya no lo reporta, lo regresamos a la cola
+            # esto pasa por ej cuando se reinicia el coordinador
             reportados = set(req.corriendo)
             for jid in list(n["corriendo"]):
                 j = self.e.trabajos.get(jid)
@@ -313,7 +313,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
     def ReportarAvance(self, req, ctx):
         with self.e.lock:
             j = self.e.trabajos.get(req.job_id)
-            # solo cuenta el avance del nodo que tiene la asignacion actual
+            # solo cuenta el avance si viene del nodo que tiene el trabajo ahorita
             if not j or j["estado"] != "corriendo" or j["nodo"] != req.nodo_id or j["intentos"] != req.intento:
                 return pb.RespuestaAvance(seguir=False)
             j["avance"] = json.loads(req.avance_json or "{}")
@@ -331,7 +331,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 n["corriendo"].discard(req.job_id)
             if not j:
                 return pb.Ack(ok=False, mensaje="trabajo desconocido")
-            # idempotencia: un solo resultado por job_id. El segundo que llegue se descarta
+            # idempotencia, solo un resultado por job_id, si llega otro se descarta
             if j["estado"] == "terminado":
                 print(f"[duplicado] resultado de {req.job_id} desde {req.nodo_id} descartado, "
                       f"ya estaba terminado", flush=True)
@@ -342,8 +342,8 @@ class Servicio(pb_grpc.CoordinadorServicer):
                     self.e.regresar_a_cola(j, f"error en el nodo: {req.error[:120]}")
                     self.e.guardar()
                 return pb.Ack(ok=True, mensaje="error registrado")
-            # el resultado es valido aunque venga de un nodo reemplazado (con semilla fija da lo mismo),
-            # pero como es el primero que llega es el que se queda
+            # aunque venga de un nodo que ya habia sido reemplazado el resultado sirve (con la semilla fija sale igual)
+            # se queda el primero que llega
             dir_res = os.path.join(DIR_ESTADO, "resultados", req.job_id)
             os.makedirs(dir_res, exist_ok=True)
             escribir_atomico(os.path.join(dir_res, "modelo.bin"), req.modelo)
@@ -360,13 +360,13 @@ class Servicio(pb_grpc.CoordinadorServicer):
         print(f"[terminado] {req.job_id} ({j['modelo']}) en {req.nodo_id}", flush=True)
         return pb.Ack(ok=True, mensaje="guardado")
 
-    # ================= health check =================
+    # health check
     def Ping(self, req, ctx):
         return pb.Ack(ok=True, mensaje="vivo")
 
 
 def vigilante(est):
-    """revisa cada segundo los heartbeats y los plazos"""
+    # hilo que cada segundo revisa los heartbeats y los plazos
     while True:
         time.sleep(1.0)
         cambio = False
