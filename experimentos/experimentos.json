@@ -1,46 +1,166 @@
 [
   {
     "id": "E1",
-    "titulo": "Efecto de normalizar las variables en el MLP",
-    "hipotesis": "Sin normalizar, la distancia (de 0 a 50 m) pesa mucho mas que el tamano o la visibilidad y el MLP aprende peor, entonces esperamos un RMSE mas alto sin normalizar. En la regresion lineal Ridge no deberia cambiar casi nada porque alpha es chico.",
-    "datos": "MLP y regresion lineal (Ridge), nuScenes mini, particion por escena (particion.json), variables: distancia, ancho, largo, alto, visibilidad y categoria (one-hot). Objetivo: num_lidar_pts",
+    "titulo": "Normalizar o no las variables",
+    "hipotesis": "sin normalizar la distancia (va de 0 a 50 m) pesa mucho mas que el tamaño o la visibilidad y el MLP aprende peor, entonces esperamos un RMSE mas alto sin normalizar. En ridge casi no deberia cambiar porque el alpha es chico.",
+    "datos": "MLP y regresion lineal ridge, nuScenes mini, particion por escena (particion.json), variables: distancia, ancho, largo, alto, visibilidad y categoria en one hot. Objetivo: num_lidar_pts",
     "trabajos": [
-      {"nombre": "MLP normalizado", "modelo": "mlp", "config": {"capas": [64, 32], "lr": 0.005, "epocas": 60, "normalizar": true}},
-      {"nombre": "MLP sin normalizar", "modelo": "mlp", "config": {"capas": [64, 32], "lr": 0.005, "epocas": 60, "normalizar": false}},
-      {"nombre": "Ridge normalizado", "modelo": "lineal", "config": {"tipo": "ridge", "alpha": 0.1, "normalizar": true}},
-      {"nombre": "Ridge sin normalizar", "modelo": "lineal", "config": {"tipo": "ridge", "alpha": 0.1, "normalizar": false}}
+      {
+        "nombre": "MLP normalizado",
+        "modelo": "mlp",
+        "config": {
+          "capas": [
+            64,
+            32
+          ],
+          "lr": 0.005,
+          "epocas": 60,
+          "normalizar": true
+        }
+      },
+      {
+        "nombre": "MLP sin normalizar",
+        "modelo": "mlp",
+        "config": {
+          "capas": [
+            64,
+            32
+          ],
+          "lr": 0.005,
+          "epocas": 60,
+          "normalizar": false
+        }
+      },
+      {
+        "nombre": "Ridge normalizado",
+        "modelo": "lineal",
+        "config": {
+          "tipo": "ridge",
+          "alpha": 0.1,
+          "normalizar": true
+        }
+      },
+      {
+        "nombre": "Ridge sin normalizar",
+        "modelo": "lineal",
+        "config": {
+          "tipo": "ridge",
+          "alpha": 0.1,
+          "normalizar": false
+        }
+      }
     ]
   },
   {
     "id": "E2",
-    "titulo": "Predecir la velocidad del objeto en vez de los puntos de lidar",
-    "hipotesis": "La velocidad casi no depende del tamano ni de la distancia, solo un poco de la categoria (los coches se mueven y los conos no). Esperamos un R2 bajo para los dos modelos, y que el MLP le gane poco a la regresion lineal.",
-    "datos": "Regresion lineal y MLP, nuScenes mini, misma particion y variables que E1. Objetivo: velocidad (se quitan las filas donde nuScenes no da velocidad)",
+    "titulo": "Predecir la velocidad en lugar de los puntos de lidar",
+    "hipotesis": "la velocidad casi no depende del tamaño ni de la distancia, solo un poco de la categoria (los coches se mueven y los conos no). Esperamos un R2 bajo en los dos modelos y que el MLP le gane poquito a la lineal.",
+    "datos": "ridge y MLP, nuScenes mini, misma particion y variables que E1. Objetivo: velocidad (se quitan las filas donde nuscenes no da la velocidad)",
     "trabajos": [
-      {"nombre": "Ridge velocidad", "modelo": "lineal", "config": {"tipo": "ridge", "alpha": 1, "objetivo": "velocidad"}},
-      {"nombre": "MLP velocidad", "modelo": "mlp", "config": {"capas": [64, 32], "lr": 0.005, "epocas": 60, "objetivo": "velocidad"}}
+      {
+        "nombre": "Ridge velocidad",
+        "modelo": "lineal",
+        "config": {
+          "tipo": "ridge",
+          "alpha": 1,
+          "objetivo": "velocidad"
+        }
+      },
+      {
+        "nombre": "MLP velocidad",
+        "modelo": "mlp",
+        "config": {
+          "capas": [
+            64,
+            32
+          ],
+          "lr": 0.005,
+          "epocas": 60,
+          "objetivo": "velocidad"
+        }
+      }
     ]
   },
   {
     "id": "E3",
-    "titulo": "CNN con mas capas convolucionales",
-    "hipotesis": "Con 3 capas convolucionales la red ve patrones mas grandes del recorte y deberia distinguir mejor peatones de 'otros' (conos, barreras), entonces esperamos mas exactitud que con 1 o 2 capas, pero tambien que tarde mas.",
+    "titulo": "CNN con mas capas",
+    "hipotesis": "con 3 capas la red ve patrones mas grandes del recorte y deberia distinguir mejor los peatones de los conos y barreras, entonces esperamos mas exactitud que con 1 o 2 capas, pero que tarde mas.",
     "datos": "CNN, recortes de 64x64 de las 6 camaras de nuScenes mini, 3 clases (vehiculo, peaton, otros), misma particion por escena",
     "trabajos": [
-      {"nombre": "CNN 1 capa", "modelo": "cnn", "config": {"filtros": 16, "capas": 1, "lr": 0.001, "epocas": 8, "tam_img": 64}},
-      {"nombre": "CNN 2 capas (igual a una de la referencia)", "modelo": "cnn", "config": {"filtros": 16, "capas": 2, "lr": 0.001, "epocas": 8, "tam_img": 64}},
-      {"nombre": "CNN 3 capas", "modelo": "cnn", "config": {"filtros": 16, "capas": 3, "lr": 0.001, "epocas": 8, "tam_img": 64}}
+      {
+        "nombre": "CNN 1 capa",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 16,
+          "capas": 1,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 64
+        }
+      },
+      {
+        "nombre": "CNN 2 capas",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 16,
+          "capas": 2,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 64
+        }
+      },
+      {
+        "nombre": "CNN 3 capas",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 16,
+          "capas": 3,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 64
+        }
+      }
     ]
   },
   {
     "id": "E4",
-    "titulo": "Que tanto cambia la CNN solo por la semilla",
-    "hipotesis": "Con la misma configuracion y distinta semilla la exactitud deberia moverse poco (menos de 2 puntos). Si se mueve mas, las diferencias chicas entre configuraciones del grid no son confiables.",
+    "titulo": "Cambiar solo la semilla en la CNN",
+    "hipotesis": "con la misma configuracion y diferente semilla la exactitud se deberia mover poco (menos de 2 puntos). Si se mueve mas entonces las diferencias chicas entre configuraciones del grid no son confiables.",
     "datos": "CNN, mismos recortes y particion que E3",
     "trabajos": [
-      {"nombre": "semilla 1", "modelo": "cnn", "config": {"filtros": 8, "lr": 0.001, "epocas": 8, "tam_img": 32}, "semilla": 1},
-      {"nombre": "semilla 2", "modelo": "cnn", "config": {"filtros": 8, "lr": 0.001, "epocas": 8, "tam_img": 32}, "semilla": 2},
-      {"nombre": "semilla 3", "modelo": "cnn", "config": {"filtros": 8, "lr": 0.001, "epocas": 8, "tam_img": 32}, "semilla": 3}
+      {
+        "nombre": "semilla 1",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 8,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 32
+        },
+        "semilla": 1
+      },
+      {
+        "nombre": "semilla 2",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 8,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 32
+        },
+        "semilla": 2
+      },
+      {
+        "nombre": "semilla 3",
+        "modelo": "cnn",
+        "config": {
+          "filtros": 8,
+          "lr": 0.001,
+          "epocas": 8,
+          "tam_img": 32
+        },
+        "semilla": 3
+      }
     ]
   }
 ]

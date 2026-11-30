@@ -1,13 +1,13 @@
-# Cliente de linea de comandos (el "usuario" del sistema)
-#   python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=8      (o --config '{"filtros":16}')
-#   python cliente.py grid --modelo lineal -g tipo=[ridge,lasso] -g alpha=[0.1,1]
-#   python cliente.py estado [--grid ID]
-#   python cliente.py resultado JOB_ID [--guardar]
-#   python cliente.py mejor GRID_ID
-#   python cliente.py referencia --salida dist_n2_r1.json     (los 34 trabajos)
-#   python cliente.py repetido                                (demo de idempotencia)
-#   python cliente.py experimentos                            (bitacora)
-#   python cliente.py invalido                                (manda un modelo que no existe)
+# cliente, es lo que usa el usuario para mandar trabajos al coordinador
+# ejemplos:
+# python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=8
+# python cliente.py grid --modelo lineal -g tipo=[ridge,lasso] -g alpha=[0.1,1]
+# python cliente.py estado
+# python cliente.py resultado JOB_ID --guardar
+# python cliente.py referencia   -> manda los 34 trabajos
+# python cliente.py repetido     -> para la demo de idempotencia
+# python cliente.py experimentos -> los de la bitacora
+# python cliente.py invalido     -> manda un modelo que no existe
 import argparse
 import json
 import os
@@ -32,7 +32,7 @@ def conectar():
 
 
 def llamar(fn, req, timeout=10):
-    """todas las llamadas llevan plazo y reintento con backoff"""
+    # todas las llamadas pasan por aqui para que lleven timeout y reintento
     return comun.con_reintento(fn, req, timeout=timeout, intentos=8, nombre=type(req).__name__)
 
 
@@ -54,7 +54,7 @@ def imprimir_estados(trabajos):
 
 
 def esperar(stub, job_ids, cada=2.0, mostrar=True):
-    """espera a que todos los trabajos terminen (o fallen)"""
+    # va preguntando el estado hasta que todos terminen o fallen
     ultimo = ""
     while True:
         r = llamar(stub.ConsultarEstado, pb.Consulta(job_ids=job_ids), timeout=15)
@@ -80,8 +80,8 @@ def guardar_json(nombre, datos):
 
 
 def valor(v):
-    """convierte el texto de -p/-g a un valor. Acepta JSON (16, 0.1, true, [64,32]) y tambien
-    listas sin comillas como [ridge,lasso], porque en PowerShell las comillas se pierden"""
+    # convierte lo de -p y -g a numero, lista etc
+    # en powershell se pierden las comillas por eso tambien acepta [ridge,lasso] sin comillas
     v = v.strip()
     try:
         return json.loads(v)
@@ -93,7 +93,7 @@ def valor(v):
 
 
 def juntar(texto_json, pares):
-    """junta --config '{...}' con los -p clave=valor"""
+    # junta el --config con los -p
     d = json.loads(texto_json or "{}")
     for par in pares or []:
         if "=" not in par:
@@ -103,7 +103,7 @@ def juntar(texto_json, pares):
     return json.dumps(d)
 
 
-# ---------------- comandos ----------------
+# comandos del cliente
 def cmd_enviar(stub, a):
     config = juntar(a.config, a.p)
     r = llamar(stub.EnviarTrabajo, pb.PeticionTrabajo(modelo=a.modelo, config_json=config, semilla=a.semilla))
@@ -185,7 +185,7 @@ def cmd_referencia(stub, a):
 
 
 def cmd_repetido(stub, a):
-    """manda el mismo trabajo dos veces: debe dar el mismo job_id y un solo resultado"""
+    # manda el mismo trabajo varias veces, tiene que salir el mismo job_id y un solo resultado
     config = json.dumps({"tipo": "ridge", "alpha": 0.5})
     print("Envio 1:")
     r1 = llamar(stub.EnviarTrabajo, pb.PeticionTrabajo(modelo="lineal", config_json=config, semilla=7))
@@ -218,7 +218,7 @@ def cmd_experimentos(stub, a):
               f"Generada el {time.strftime('%Y-%m-%d %H:%M')}. Todos los trabajos se mandaron por el "
               f"coordinador con `cliente.py experimentos`.\n"]
 
-    # conjunto de referencia (si ya se corrio, regresa los resultados guardados por idempotencia)
+    # primero el conjunto de referencia, si ya estaba corrido sale directo por la idempotencia
     grids = mandar_referencia(stub)
     ids = [j for r in grids.values() for j in r.job_ids]
     esperar(stub, ids)

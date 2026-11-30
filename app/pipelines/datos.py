@@ -1,4 +1,4 @@
-# carga de los datos ya preparados (objetos.csv, recortes.npy, particion.json)
+# para cargar los datos que ya preparamos
 import json
 import os
 
@@ -15,11 +15,10 @@ def particion(dir_datos):
 
 
 def tabla(dir_datos, objetivo):
-    """Regresa X, y por cada split (train/val/test) separando por escena"""
+    # regresa X y y de train, val y test separados por escena
     df = pd.read_csv(os.path.join(dir_datos, "objetos.csv"))
     df = df.dropna(subset=[objetivo] + VARIABLES_NUM)
-    # categoria en one-hot. La lista de categorias sale del csv completo y ordenada,
-    # asi todos los nodos arman las mismas columnas
+    # la categoria va en one hot, la lista sale del csv ordenada para que en todos los nodos sean las mismas columnas
     categorias = sorted(df["categoria"].unique())
     X_cat = np.stack([(df["categoria"] == c).to_numpy(np.float64) for c in categorias], axis=1)
     X = np.concatenate([df[VARIABLES_NUM].to_numpy(np.float64), X_cat], axis=1)
@@ -33,7 +32,7 @@ def tabla(dir_datos, objetivo):
 
 
 def recortes(dir_datos):
-    """Regresa imagenes (N,64,64,3 uint8) y etiquetas por split"""
+    # regresa las imagenes de 64x64 y sus etiquetas por split
     imgs = np.load(os.path.join(dir_datos, "recortes.npy"), mmap_mode="r")
     meta = pd.read_csv(os.path.join(dir_datos, "recortes_meta.csv"))
     part = particion(dir_datos)

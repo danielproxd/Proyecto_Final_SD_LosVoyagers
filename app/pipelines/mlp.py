@@ -1,5 +1,5 @@
-# pipeline del MLP con scikit-learn. Se entrena epoca por epoca con partial_fit
-# para poder reportar el avance y guardar checkpoints
+# MLP con scikit-learn, lo entrenamos epoca por epoca con partial_fit
+# para poder mandar el avance y guardar checkpoints
 import io
 import pickle
 import time
@@ -28,7 +28,7 @@ def entrenar(config, semilla, dir_datos, avance=None, checkpoint=None):
         sx = StandardScaler() if config["normalizar"] else None
         if sx:
             sx.fit(Xtr)
-        sy = StandardScaler().fit(ytr.reshape(-1, 1))   # la y siempre se escala por dentro
+        sy = StandardScaler().fit(ytr.reshape(-1, 1))   # la y siempre se escala
         modelo = MLPRegressor(hidden_layer_sizes=tuple(config["capas"]),
                               learning_rate_init=config["lr"], batch_size=config["lote"],
                               random_state=semilla, solver="adam", shuffle=True)

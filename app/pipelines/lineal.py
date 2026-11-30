@@ -1,4 +1,4 @@
-# pipeline de regresion lineal (linea base). Es rapido, no necesita checkpoints
+# regresion lineal, es la linea base, es rapida asi que no lleva checkpoints
 import io
 import pickle
 import time

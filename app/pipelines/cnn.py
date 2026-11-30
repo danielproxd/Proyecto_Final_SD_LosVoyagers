@@ -1,4 +1,4 @@
-# pipeline de la CNN con PyTorch (solo CPU). Clasifica el recorte en vehiculo / peaton / otros
+# CNN con pytorch (solo cpu), clasifica el recorte en vehiculo, peaton u otros
 import io
 import time
 
@@ -71,8 +71,8 @@ def entrenar(config, semilla, dir_datos, avance=None, checkpoint=None):
     total, lote = config["epocas"], config["lote"]
     for ep in range(inicio, total):
         red.train()
-        # el orden de cada epoca depende solo de la semilla y la epoca,
-        # asi si se retoma de un checkpoint queda igual que si no se hubiera cortado
+        # el orden de los lotes depende de la semilla y la epoca
+        # asi si se retoma de un checkpoint sale igual que si nunca se hubiera cortado
         orden = np.random.RandomState(semilla * 1000 + ep).permutation(len(xtr))
         suma, n = 0.0, 0
         for i in range(0, len(orden), lote):
