@@ -1,0 +1,28 @@
+# Para las OTRAS computadoras del equipo (igual que en la practica P2.4).
+# Cada PC necesita su copia de la carpeta datos/ y la IP de la PC del coordinador.
+#   Windows (PowerShell):  $env:IP_COORDINADOR="148.220.214.199"; $env:NOMBRE="diego"
+#   docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
+name: pipelines_sd_remoto
+
+services:
+  nodo:
+    build:
+      context: .
+      dockerfile: Dockerfile.nodo
+    image: sd-nodo:1.0
+    command: ["python", "nodo.py"]
+    init: true
+    environment:
+      - COORDINADOR=${IP_COORDINADOR}:50051
+      - NODO_ID=${NOMBRE:-remoto}
+      - HB_SEG=2
+      - MAX_SLOTS=2
+      - 'CAPACIDAD={"lineal": 2, "mlp": 2, "cnn": 1}'
+      - HILOS_POR_TRABAJO=1
+    volumes:
+      - ./datos:/datos:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 3G

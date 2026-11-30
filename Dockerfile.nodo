@@ -1,0 +1,23 @@
+# Imagen de nodo preparada para los tres modelos. Todo con version fija y solo CPU,
+# para que ningun trabajo instale nada mientras corre
+FROM python:3.11.9-slim
+
+# PyTorch version CPU (sin CUDA, pesa mucho menos)
+RUN pip install --no-cache-dir torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir numpy==1.26.4 pandas==2.2.2 scikit-learn==1.5.1 \
+    grpcio==1.66.1 grpcio-tools==1.66.1 protobuf==5.27.2
+
+ENV PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1
+WORKDIR /app
+COPY app/entrenamiento.proto app/comun.py app/nodo.py app/base.py app/healthcheck.py ./
+COPY app/pipelines ./pipelines
+RUN python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. entrenamiento.proto
+
+# el nodo esta "sano" cuando tiene sus datos y su heartbeat esta llegando al coordinador
+HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=3 \
+    CMD ["python", "healthcheck.py", "nodo"]
+
+CMD ["python", "nodo.py"]
