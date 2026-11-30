@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+// Servicio del coordinador. Lo usan el cliente (usuario) y los nodos.
+// Las configuraciones y metricas van como texto JSON para no hacer un mensaje por cada modelo.
+
+service Coordinador {
+  // ---- usuario ----
+  rpc EnviarTrabajo (PeticionTrabajo) returns (RespuestaEnvio);
+  rpc EnviarGrid (PeticionGrid) returns (RespuestaGrid);
+  rpc ConsultarEstado (Consulta) returns (ListaEstados);
+  rpc ObtenerResultado (IdTrabajo) returns (Resultado);
+  rpc MejorDelGrid (IdGrid) returns (Resultado);
+
+  // ---- nodos ----
+  rpc Registrar (InfoNodo) returns (Ack);
+  rpc Heartbeat (Latido) returns (RespuestaLatido);
+  rpc PedirTrabajo (SolicitudTrabajo) returns (Asignacion);
+  rpc ReportarAvance (Avance) returns (RespuestaAvance);
+  rpc ReportarResultado (ResultadoNodo) returns (Ack);
+
+  // ---- health check ----
+  rpc Ping (Vacio) returns (Ack);
+}
+
+message Vacio {}
+
+message Ack {
+  bool ok = 1;
+  string mensaje = 2;
+}
+
+message PeticionTrabajo {
+  string modelo = 1;        // lineal, mlp o cnn
+  string config_json = 2;   // hiperparametros
+  int32 semilla = 3;
+}
+
+message RespuestaEnvio {
+  string job_id = 1;
+  string estado = 2;
+  bool nuevo = 3;           // false si el trabajo ya existia (envio repetido)
+}
+
+message PeticionGrid {
+  string modelo = 1;
+  string grid_json = 2;     // {"alpha":[0.01,0.1], "tipo":["ridge","lasso"]}
+  string base_json = 3;     // config fija que se agrega a cada combinacion
+  int32 semilla = 4;
+}
+
+message RespuestaGrid {
+  string grid_id = 1;
+  repeated string job_ids = 2;
+  int32 nuevos = 3;
+}
+
+message Consulta {
+  repeated string job_ids = 1;
+  string grid_id = 2;
+}
+
+message EstadoTrabajo {
+  string job_id = 1;
+  string modelo = 2;
+  string config_json = 3;
+  string estado = 4;        // pendiente, corriendo, terminado, fallido
+  string nodo = 5;
+  int32 intentos = 6;
+  int32 reasignaciones = 7;
+  string avance_json = 8;
+  string metricas_json = 9;
+  double duracion = 10;
+}
+
+message ListaEstados {
+  repeated EstadoTrabajo trabajos = 1;
+}
+
+message IdTrabajo { string job_id = 1; }
+message IdGrid { string grid_id = 1; }
+
+message Resultado {
+  string job_id = 1;
+  string estado = 2;
+  string metricas_json = 3;
+  bytes modelo = 4;
+  string nodo = 5;
+  string config_json = 6;
+  string modelo_tipo = 7;
+}
+
+message InfoNodo {
+  string nodo_id = 1;
+  string capacidad_json = 2;
+  string version_datos = 3;
+}
+
+message Latido {
+  string nodo_id = 1;
+  bool listo = 2;
+  repeated string corriendo = 3;
+}
+
+message RespuestaLatido {
+  bool conocido = 1;
+}
+
+message SolicitudTrabajo {
+  string nodo_id = 1;
+  repeated string libres = 2;   // tipos de modelo para los que el nodo tiene lugar (bulkhead)
+}
+
+message Asignacion {
+  bool hay = 1;
+  string job_id = 2;
+  string modelo = 3;
+  string config_json = 4;
+  int32 semilla = 5;
+  int32 intento = 6;
+  bytes checkpoint = 7;         // si el trabajo ya habia avanzado en otro nodo
+  double plazo_seg = 8;
+  string version_datos = 9;
+}
+
+message Avance {
+  string job_id = 1;
+  string nodo_id = 2;
+  int32 intento = 3;
+  string avance_json = 4;
+  bytes checkpoint = 5;
+}
+
+message RespuestaAvance {
+  bool seguir = 1;              // false = ya no es tuyo, detente
+}
+
+message ResultadoNodo {
+  string job_id = 1;
+  string nodo_id = 2;
+  int32 intento = 3;
+  bool ok = 4;
+  string metricas_json = 5;
+  bytes modelo = 6;
+  string error = 7;
+}

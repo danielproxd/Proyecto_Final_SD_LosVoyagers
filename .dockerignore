@@ -1,0 +1,6 @@
+datos/
+resultados/
+nuscenes/
+**/__pycache__/
+app/entrenamiento_pb2*.py
+*.md
