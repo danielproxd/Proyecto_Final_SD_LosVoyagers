@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680" font-family="Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+  </defs>
+  <rect width="1100" height="680" fill="#ffffff"/>
+  <text x="550" y="32" font-size="20" font-weight="bold" text-anchor="middle" fill="#222">Servidor distribuido de pipelines de entrenamiento - arquitectura</text>
+
+  <!-- red docker -->
+  <rect x="250" y="60" width="830" height="590" rx="12" fill="#f3f7fb" stroke="#9db4cc" stroke-dasharray="6 4"/>
+  <text x="265" y="82" font-size="13" fill="#4a6784">red Docker red-sd (o varias PCs con el puerto 50051 publicado)</text>
+
+  <!-- usuario -->
+  <rect x="20" y="110" width="200" height="120" rx="10" fill="#fff4e6" stroke="#e8590c"/>
+  <text x="120" y="135" font-size="15" font-weight="bold" text-anchor="middle">Usuario</text>
+  <text x="120" y="158" font-size="12" text-anchor="middle">contenedor cliente</text>
+  <text x="120" y="176" font-size="12" text-anchor="middle">cliente.py</text>
+  <text x="120" y="196" font-size="11" text-anchor="middle" fill="#555">enviar / grid / estado /</text>
+  <text x="120" y="211" font-size="11" text-anchor="middle" fill="#555">resultado / referencia</text>
+
+  <!-- coordinador -->
+  <rect x="300" y="100" width="360" height="290" rx="10" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+  <text x="480" y="126" font-size="16" font-weight="bold" text-anchor="middle">Coordinador (coordinador.py)</text>
+  <rect x="320" y="140" width="155" height="92" rx="6" fill="#fff" stroke="#74a9d8"/>
+  <text x="397" y="160" font-size="12" font-weight="bold" text-anchor="middle">Cola de trabajos</text>
+  <text x="397" y="178" font-size="11" text-anchor="middle">job_id = hash(modelo,</text>
+  <text x="397" y="193" font-size="11" text-anchor="middle">config, datos, semilla)</text>
+  <text x="397" y="210" font-size="11" text-anchor="middle">pendiente / corriendo /</text>
+  <text x="397" y="225" font-size="11" text-anchor="middle">terminado / fallido</text>
+  <rect x="487" y="140" width="155" height="92" rx="6" fill="#fff" stroke="#74a9d8"/>
+  <text x="564" y="160" font-size="12" font-weight="bold" text-anchor="middle">Vigilante (cada 1 s)</text>
+  <text x="564" y="178" font-size="11" text-anchor="middle">3 latidos perdidos</text>
+  <text x="564" y="193" font-size="11" text-anchor="middle">= nodo caido</text>
+  <text x="564" y="210" font-size="11" text-anchor="middle">plazo vencido = timeout</text>
+  <text x="564" y="225" font-size="11" text-anchor="middle">-> regresa a la cola</text>
+  <rect x="320" y="244" width="155" height="62" rx="6" fill="#fff" stroke="#74a9d8"/>
+  <text x="397" y="264" font-size="12" font-weight="bold" text-anchor="middle">Idempotencia</text>
+  <text x="397" y="282" font-size="11" text-anchor="middle">un solo resultado por</text>
+  <text x="397" y="297" font-size="11" text-anchor="middle">job_id, el 2o se descarta</text>
+  <rect x="487" y="244" width="155" height="62" rx="6" fill="#fff" stroke="#74a9d8"/>
+  <text x="564" y="264" font-size="12" font-weight="bold" text-anchor="middle">Grid search</text>
+  <text x="564" y="282" font-size="11" text-anchor="middle">genera combinaciones</text>
+  <text x="564" y="297" font-size="11" text-anchor="middle">y elige la mejor (val)</text>
+  <rect x="320" y="318" width="322" height="58" rx="6" fill="#fff9db" stroke="#e0b100"/>
+  <text x="481" y="338" font-size="12" font-weight="bold" text-anchor="middle">Volumen /estado (disco)</text>
+  <text x="481" y="356" font-size="11" text-anchor="middle">estado.json + resultados/job_id + checkpoints/job_id</text>
+  <text x="481" y="370" font-size="11" text-anchor="middle">(escritura atomica: .tmp y luego rename)</text>
+
+  <!-- nodos -->
+  <g>
+    <rect x="740" y="100" width="320" height="150" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+    <text x="900" y="124" font-size="15" font-weight="bold" text-anchor="middle">Nodo 1 (imagen sd-nodo)</text>
+    <text x="900" y="145" font-size="12" text-anchor="middle">Python 3.11, sklearn 1.5.1, torch 2.4.1 CPU</text>
+    <rect x="755" y="155" width="90" height="40" rx="5" fill="#fff" stroke="#69db7c"/><text x="800" y="180" font-size="12" text-anchor="middle">lineal.py</text>
+    <rect x="855" y="155" width="90" height="40" rx="5" fill="#fff" stroke="#69db7c"/><text x="900" y="180" font-size="12" text-anchor="middle">mlp.py</text>
+    <rect x="955" y="155" width="90" height="40" rx="5" fill="#fff" stroke="#69db7c"/><text x="1000" y="180" font-size="12" text-anchor="middle">cnn.py</text>
+    <text x="900" y="215" font-size="11" text-anchor="middle">bulkhead: max 2 trabajos, solo 1 CNN</text>
+    <text x="900" y="232" font-size="11" text-anchor="middle">limites: 2 CPU, 3 GB | health check</text>
+  </g>
+  <g>
+    <rect x="740" y="270" width="320" height="70" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+    <text x="900" y="300" font-size="15" font-weight="bold" text-anchor="middle">Nodo 2</text>
+    <text x="900" y="322" font-size="12" text-anchor="middle">misma imagen (otra PC o --scale nodo=N)</text>
+  </g>
+  <g>
+    <rect x="740" y="360" width="320" height="70" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+    <text x="900" y="390" font-size="15" font-weight="bold" text-anchor="middle">Nodo N ...</text>
+    <text x="900" y="412" font-size="12" text-anchor="middle">consumidores competidores</text>
+  </g>
+
+  <!-- datos -->
+  <rect x="740" y="470" width="320" height="130" rx="10" fill="#fff9db" stroke="#e0b100"/>
+  <text x="900" y="495" font-size="15" font-weight="bold" text-anchor="middle">Datos (copia local en cada nodo)</text>
+  <text x="900" y="518" font-size="12" text-anchor="middle">nuScenes mini -> preparar_datos.py (una vez)</text>
+  <text x="900" y="540" font-size="12" text-anchor="middle">objetos.csv | recortes.npy | recortes_meta.csv</text>
+  <text x="900" y="560" font-size="12" text-anchor="middle">particion.json (por escena) | version.txt</text>
+  <text x="900" y="585" font-size="11" fill="#555" text-anchor="middle">montado en /datos (solo lectura)</text>
+  <line x1="900" y1="470" x2="900" y2="432" stroke="#b08900" stroke-width="2" marker-end="url(#f)"/>
+
+  <!-- flechas usuario <-> coordinador -->
+  <line x1="220" y1="150" x2="298" y2="150" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+  <line x1="298" y1="195" x2="222" y2="195" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+  <text x="259" y="143" font-size="10" text-anchor="middle">gRPC</text>
+  <text x="259" y="212" font-size="10" text-anchor="middle">estado</text>
+
+  <!-- coordinador <-> nodos -->
+  <line x1="738" y1="140" x2="662" y2="140" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+  <text x="700" y="132" font-size="10" text-anchor="middle">PedirTrabajo</text>
+  <line x1="662" y1="175" x2="738" y2="175" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+  <text x="700" y="168" font-size="10" text-anchor="middle">trabajo +</text>
+  <text x="700" y="190" font-size="10" text-anchor="middle">checkpoint</text>
+  <line x1="738" y1="225" x2="662" y2="225" stroke="#2f9e44" stroke-width="2" marker-end="url(#f)"/>
+  <text x="700" y="218" font-size="10" text-anchor="middle">Heartbeat 2s</text>
+  <line x1="738" y1="300" x2="662" y2="270" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+  <text x="700" y="300" font-size="10" text-anchor="middle">Avance,</text>
+  <text x="700" y="312" font-size="10" text-anchor="middle">Resultado</text>
+  <line x1="738" y1="395" x2="662" y2="350" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+
+  <!-- leyenda -->
+  <text x="300" y="440" font-size="13" font-weight="bold">Todas las llamadas gRPC llevan plazo (timeout) y</text>
+  <text x="300" y="458" font-size="13" font-weight="bold">retry con backoff exponencial + jitter.</text>
+  <text x="300" y="485" font-size="12">Los trabajos son idempotentes (job_id determinista, un solo</text>
+  <text x="300" y="502" font-size="12">resultado por job_id, semillas fijas), por eso se pueden</text>
+  <text x="300" y="519" font-size="12">reintentar y reasignar sin duplicar nada.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowNzgyZDA0Ny04Y2VhLTQ1MDQtYTQzMS0xODFmYzRkYjUwZDMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPjUXi4ues8XaJC2yxOxmxcAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmNGY3N2ZkMC0yMTg5LTQzZDktOTk2Ny1mNDE2NGNlMDU4YWZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNorCK4AITfeD+SfRm1c7ae8AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggiK5aAtVoHFtzxUdI/YXQ/wKyQ27jbJvoa5z8sYL67SSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaG9Ipv9uh99sIqCYTGWO7KgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPR/nbRlvXeMzVsV2/V/X0CanUSPKeHL7mVAFT6bOF55ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSBnZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjA3ODJkMDQ3LThjZWEtNDUwNC1hNDMxLTE4MWZjNGRiNTBkMy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjYzMTY2MWQwLTlmOWUtNDM2Yy04MTE3LTY5MGZiYjRmZjQ5YXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCIrloC1WgcW3PFR0j9hdD/ArJDbuNsm+hrnPyxgvrtJKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggzPeD+XWOOJ/y/MKOtmsyGTB446QnGlRNWxtgeCK6YL+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHu/wGx32HT/i8ghBwPWU+PCDWrjbAO5uP+jhJXRT5mt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMUeEvNPnKrSPKtkw6Ujq7M6+w1YhF9QTcuypiCk7zSYnYhEJ2j88rtEuJYN6bTYTyctqGQWC6OXy3ZYDI97IdY=</c2pa:manifest></metadata></svg>
