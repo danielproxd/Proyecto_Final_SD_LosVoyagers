@@ -1,214 +1,211 @@
-# Proyecto final: servidor distribuido de pipelines de entrenamiento
+# Proyecto final Sistemas Distribuidos - Servidor distribuido de pipelines de entrenamiento
 
-**Sistemas Distribuidos - Equipo Los Voyagers**
+Equipo **Los Voyagers**
 
-| Integrante | Matricula |
+| Integrante | Usuario GitHub |
 |---|---|
-| Luis Diego Hernández López | 333337 |
-| Diego Azariel Angelo Fausto Hernández | |
-| Christopher Daniel Banda Hernández | |
+| Luis Diego Hernández López | diegolpzdev-eng |
+| Diego Azariel Angelo Fausto Hernández | diegoo132 |
+| Christopher Daniel Banda Hernández | danielproxd |
 
-Sistema que recibe peticiones para entrenar tres modelos (regresion lineal, MLP y CNN) con nuScenes mini y las reparte entre varios nodos. Todo corre en contenedores Docker y se comunica con gRPC. El coordinador tiene una cola de trabajos, los nodos le piden trabajo cuando tienen lugar, y si un nodo se cae o se pone lento sus trabajos se reasignan a otro.
+Es un sistema que recibe peticiones para entrenar 3 modelos (regresion lineal, MLP y CNN) con los datos de nuScenes mini y los reparte entre varios nodos. Todo corre en contenedores de docker y se comunica con gRPC. El coordinador tiene una cola de trabajos, los nodos le van pidiendo trabajo cuando estan libres y si un nodo se cae o se tarda mucho sus trabajos se le pasan a otro.
 
-- Diagrama y patrones: [ARQUITECTURA.md](ARQUITECTURA.md)
-- Reporte de medicion: [REPORTE_MEDICION.md](REPORTE_MEDICION.md)
-- Bitacora de experimentos: [BITACORA.md](BITACORA.md)
+Otros documentos:
+- [ARQUITECTURA.md](ARQUITECTURA.md) diagrama y tabla de patrones
+- [REPORTE_MEDICION.md](REPORTE_MEDICION.md) tiempos y metricas
+- [BITACORA.md](BITACORA.md) experimentos
 
-## Estructura
+## Que hay en cada carpeta
 
 ```
-proyecto/
-├── app/
-│   ├── entrenamiento.proto     servicio gRPC del coordinador
-│   ├── comun.py                modelos validos, job_id, grids, retry con backoff
-│   ├── coordinador.py          cola de trabajos, heartbeat, timeouts, estado en disco
-│   ├── nodo.py                 worker: pide trabajo, lo corre, manda avance y resultado
-│   ├── pipelines/              plantillas lineal.py, mlp.py, cnn.py (misma interfaz) y datos.py
-│   ├── cliente.py              lo que usa el usuario (enviar, grid, estado, resultado...)
-│   ├── base.py                 corrida NO distribuida para sacar T_base
-│   └── healthcheck.py          health check de los contenedores
-├── preparacion/
-│   ├── preparar_datos.py       nuScenes -> objetos.csv, recortes.npy (se corre una vez)
-│   ├── particion.json          que escenas van a train, val y test
-│   └── datos_prueba.py         datos falsos solo para probar que levanta
-├── experimentos/experimentos.json   experimentos propios de la bitacora
-├── Dockerfile                  imagen ligera (coordinador y cliente)
-├── Dockerfile.nodo             imagen de nodo preparada (versiones fijas, solo CPU)
-├── Dockerfile.preparar         imagen para preparar los datos (nuscenes-devkit)
-├── docker-compose.yml          todo el sistema en una PC
-├── docker-compose.remoto.yml   nodos en otras PCs
-├── medir.py                    mide T_base y T_distribuido con 1, 2 y 4 nodos y arma el reporte
-└── docs/arquitectura.png
+app/
+  entrenamiento.proto   el servicio grpc del coordinador
+  comun.py              cosas que usan todos (job_id, grids, retry con backoff)
+  coordinador.py        cola de trabajos, heartbeat, timeouts, guarda el estado en disco
+  nodo.py               el worker, pide trabajo, lo corre y manda el resultado
+  pipelines/            lineal.py, mlp.py, cnn.py y datos.py
+  cliente.py            lo que usa el usuario para mandar trabajos
+  base.py               corrida sin distribuir para sacar el T_base
+  healthcheck.py        health check de los contenedores
+preparacion/
+  preparar_datos.py     saca objetos.csv y recortes.npy de nuscenes
+  particion.json        que escenas van a train, val y test
+  datos_prueba.py       datos falsos, solo para probar que levanta
+experimentos/           los experimentos de la bitacora
+Dockerfile              imagen del coordinador y el cliente
+Dockerfile.nodo         imagen de los nodos (versiones fijas, solo cpu)
+Dockerfile.preparar     imagen para preparar los datos
+docker-compose.yml      todo el sistema en una compu
+docker-compose.remoto.yml   para levantar nodos en otras compus
+medir.py                mide los tiempos con 1, 2 y 4 nodos y hace el reporte
+docs/                   diagrama de la arquitectura
 ```
 
-## Requisitos
+## Que se necesita
 
-- Docker Desktop (o Docker Engine) con `docker compose`
-- Python 3 en la PC solo para correr `medir.py` (no necesita librerias extra)
-- nuScenes mini (la del Drive del profe), unos 4 GB descomprimida
-- Ninguna GPU, todo corre en CPU
+- Docker Desktop con docker compose
+- Python 3 en la compu, solo para correr medir.py (no ocupa instalar nada mas)
+- nuScenes mini, la del drive del profe
+- No se necesita GPU, todo corre en cpu
 
-## Paso 1: preparar los datos (una sola vez)
+## 1. Preparar los datos (solo una vez)
 
-1. Descomprimir nuScenes mini dentro de la carpeta `nuscenes/` del proyecto. Debe quedar asi:
+Descomprimir nuScenes mini en la carpeta `nuscenes/` del proyecto, tiene que quedar asi:
 
 ```
 nuscenes/
-├── maps/
-├── samples/
-├── sweeps/
-└── v1.0-mini/
+  maps/
+  samples/
+  sweeps/
+  v1.0-mini/
 ```
 
-2. Correr la preparacion (construye su propia imagen con la biblioteca de nuScenes):
+Luego correr:
 
 ```
 docker compose --profile prep build preparar
 docker compose --profile prep run --rm preparar
 ```
 
-Al final dice cuantos objetos y recortes salieron y la version de los datos. Quedan en `datos/`:
+Al final dice cuantos objetos y recortes salieron y la version de los datos. Todo queda en `datos/`:
 
-| Archivo | Que tiene |
-|---|---|
-| objetos.csv | una fila por objeto: escena, categoria, grupo, ancho, largo, alto, distancia al vehiculo, visibilidad, num_lidar_pts, num_radar_pts, velocidad |
-| recortes.npy | recorte de cada objeto en la camara donde se ve mas grande, 64x64x3 |
-| recortes_meta.csv | escena, grupo (vehiculo, peaton, otros) y etiqueta de cada recorte |
-| particion.json | 6 escenas train, 2 val, 2 test (separado por escena, no al azar) |
-| version.txt | hash de los archivos, entra en el job_id |
+- `objetos.csv` una fila por objeto con su categoria, ancho, largo, alto, distancia al coche, visibilidad, puntos de lidar y radar y velocidad
+- `recortes.npy` el recorte de cada objeto en la camara donde se ve mas grande, de 64x64
+- `recortes_meta.csv` escena, grupo (vehiculo, peaton u otros) y etiqueta de cada recorte
+- `particion.json` 6 escenas para train, 2 para val y 2 para test, separado por escena no al azar
+- `version.txt` un hash de los archivos, se usa para el job_id
 
-3. Si los nodos van a estar en otras computadoras, copiar la carpeta `datos/` completa a cada una (la misma, para que la version coincida). Decidimos tener **copia local en cada nodo** porque asi no hay transferencia durante el entrenamiento y el coordinador no se vuelve cuello de botella.
+Si los nodos van a estar en otras compus hay que copiarles la carpeta `datos/` completa. Decidimos tener una copia local en cada nodo porque asi no se pasan datos por la red mientras se entrena.
 
-> Si solo quieren ver que levanta sin tener nuScenes: `python preparacion/datos_prueba.py --salida datos` (necesita numpy). Son datos falsos, NO sirven para el reporte.
+Si nada mas quieren ver que levanta sin tener nuscenes se puede usar `python preparacion/datos_prueba.py --salida datos` (ocupa numpy), pero son datos falsos y no sirven para el reporte.
 
-## Paso 2: levantar el sistema en una computadora
+## 2. Levantar el sistema
 
 ```
 docker compose up -d --build --scale nodo=4
 docker compose ps
 ```
 
-Se levantan el coordinador y 4 nodos. Los nodos esperan a que el coordinador este sano (health check) antes de arrancar.
+Se prende el coordinador y 4 nodos. Los nodos esperan a que el health check del coordinador salga bien para arrancar. La primera vez se tarda porque descarga pytorch.
 
-Ver los logs:
+Para ver lo que va pasando:
 
 ```
 docker compose logs -f coordinador
 docker compose logs -f nodo
 ```
 
-## Paso 3: mandar trabajos (cliente)
+## 3. Mandar trabajos
 
-El cliente tambien es un contenedor. Todos los comandos son `docker compose run --rm cliente python cliente.py ...`
+El cliente tambien es un contenedor, todo es con `docker compose run --rm cliente python cliente.py ...`
 
 ```
-# un trabajo (-p clave=valor, se puede repetir)
+# un trabajo (-p clave=valor, se puede poner varias veces)
 docker compose run --rm cliente python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=8 --esperar
 
-# grid search: -g clave=[valores] para lo que varia y -p para lo fijo.
-# al final dice la mejor combinacion (elegida con validacion)
+# grid search, -g para lo que cambia y -p para lo que se queda fijo
 docker compose run --rm cliente python cliente.py grid --modelo lineal -g tipo=[ridge,lasso] -g alpha=[0.01,0.1,1,10] --esperar
 docker compose run --rm cliente python cliente.py grid --modelo mlp -g "capas=[[32],[64,32]]" -g lr=[0.001,0.01] -p epocas=30 --esperar
 
-# conjunto de referencia completo (34 trabajos)
+# los 34 trabajos del conjunto de referencia
 docker compose run --rm cliente python cliente.py referencia --salida referencia.json
 
-# estado de todos los trabajos, o de un grid
+# ver como van
 docker compose run --rm cliente python cliente.py estado
 docker compose run --rm cliente python cliente.py estado --grid GRID_ID
 
-# metricas y modelo entrenado (con --guardar queda en resultados/modelos/)
+# metricas y modelo (con --guardar queda en resultados/modelos/)
 docker compose run --rm cliente python cliente.py resultado JOB_ID --guardar
 
-# experimentos de la bitacora (genera resultados/BITACORA_generada.md)
+# experimentos de la bitacora
 docker compose run --rm cliente python cliente.py experimentos
 ```
 
-Tambien se puede mandar la config como JSON con `--config` (y `--grid` / `--base`), pero en PowerShell las comillas dan problemas, por eso estan `-p` y `-g`.
+Al final del grid sale la mejor combinacion, la elegimos con validacion no con prueba.
 
-Configuraciones que acepta cada modelo (si no se manda un campo se usa el default):
+Tambien se puede mandar la config en json con `--config` pero en powershell las comillas dan problemas, por eso hicimos lo de `-p` y `-g`.
 
-| Modelo | Campos (default) |
+Lo que acepta cada modelo (si no se manda algo se usa el default):
+
+| Modelo | Campos y default |
 |---|---|
-| lineal | tipo (ridge, lasso u ols), alpha (1.0), normalizar (true), objetivo (num_lidar_pts) |
-| mlp | capas ([64, 32]), lr (0.001), epocas (30), lote (64), normalizar (true), objetivo (num_lidar_pts) |
-| cnn | filtros (16), capas (2), lr (0.001), epocas (8), tam_img (64; puede ser 16, 32 o 64), lote (64) |
+| lineal | tipo (ridge, lasso u ols) = ridge, alpha = 1.0, normalizar = true, objetivo = num_lidar_pts |
+| mlp | capas = [64, 32], lr = 0.001, epocas = 30, lote = 64, normalizar = true, objetivo = num_lidar_pts |
+| cnn | filtros = 16, capas = 2, lr = 0.001, epocas = 8, tam_img = 64 (puede ser 16, 32 o 64), lote = 64 |
 
-`objetivo` puede ser num_lidar_pts, num_radar_pts o velocidad. Cualquier otro modelo se rechaza con INVALID_ARGUMENT.
+objetivo puede ser num_lidar_pts, num_radar_pts o velocidad. Si se manda otro modelo el coordinador lo rechaza con INVALID_ARGUMENT.
 
-**Nota de las epocas de la CNN:** dejamos 8 epocas en el conjunto de referencia. Hay que revisar en la corrida base que la CNN de 64x64 tarde al menos un minuto en su PC; si tarda menos, subir `"epocas"` en `GRIDS_REFERENCIA` de `app/comun.py` y volver a construir (`docker compose build`).
+Ojo con las epocas de la CNN: dejamos 8 en el conjunto de referencia. Hay que revisar que la CNN de 64x64 tarde por lo menos un minuto, si tarda menos se suben las epocas en `GRIDS_REFERENCIA` de `app/comun.py` y se vuelve a hacer el build.
 
-## Paso 4: nodos en varias computadoras (opcional)
+## 4. Nodos en otras compus (opcional)
 
-En la PC del coordinador se levanta normal (`docker compose up -d --build --scale nodo=2`), el puerto 50051 queda publicado. En cada una de las otras PCs, con su copia de `datos/`:
+En la compu del coordinador se levanta normal, el puerto 50051 queda abierto. En las otras compus, con su copia de `datos/`:
 
 ```
-# PowerShell
 $env:IP_COORDINADOR="148.220.214.199"
 $env:NOMBRE="diego"
 docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
 ```
 
-Es lo mismo que hicimos en la practica P2.4: hay que usar la IP de la PC en la red (no la 172 de Docker) y que el firewall deje pasar el 50051. Los nodos remotos salen en el log del coordinador con el nombre que se puso.
+Es igual que en la practica P2.4, hay que poner la IP de la compu en la red (no la 172 de docker) y que el firewall deje pasar el 50051. Los nodos remotos salen en el log del coordinador con el nombre que se puso.
 
-## Paso 5: medir la reduccion de tiempo
+## 5. Medir los tiempos
 
 ```
 python medir.py --nodos 1 2 4 --repeticiones 3
 ```
 
-Por cada repeticion corre la base (los 34 trabajos en secuencia en un solo contenedor, sin coordinador) y luego el sistema con 1, 2 y 4 nodos. Antes de cada corrida distribuida borra el estado del coordinador (`docker compose down -v`), si no los trabajos saldrian del cache por la idempotencia. El tiempo distribuido se toma desde el `docker compose up` hasta que llega el ultimo resultado, o sea que incluye el arranque de los contenedores.
+En cada repeticion corre la base (los 34 trabajos uno por uno en un contenedor, sin coordinador) y luego el sistema con 1, 2 y 4 nodos. Antes de cada corrida se borra el estado del coordinador con `docker compose down -v` porque si no los trabajos saldrian directo de lo guardado por la idempotencia. El tiempo distribuido se cuenta desde el `docker compose up` hasta que llega el ultimo resultado, o sea que tambien cuenta el arranque de los contenedores.
 
-Al final escribe `resultados/REPORTE_MEDICION_generado.md` con promedio, desviacion, % de reduccion y la comparacion de metricas trabajo por trabajo contra la base. Ese contenido se pasa a REPORTE_MEDICION.md. Si ya se midio y solo se quiere rearmar el reporte: `python medir.py --solo-reporte`.
+Al final sale `resultados/REPORTE_MEDICION_generado.md` con el promedio, la desviacion, el % de reduccion y la comparacion de metricas contra la base. Si ya se midio y solo se quiere volver a hacer el reporte: `python medir.py --solo-reporte`.
 
-Para que la medicion sea justa: misma PC, cerrar otros programas, mismo `datos/`, y no cambiar `HILOS_POR_TRABAJO` entre la base y los nodos.
+Para que la medicion salga justa hay que usar la misma compu, cerrar otros programas y no cambiar `HILOS_POR_TRABAJO`.
 
-## Demostracion en vivo
+## Demostracion
 
 Con el sistema arriba (`docker compose up -d --scale nodo=3`) y el log del coordinador abierto en otra terminal (`docker compose logs -f coordinador`).
 
-**1. Envio repetido (idempotencia)**
+**Envio repetido**
 
 ```
 docker compose run --rm cliente python cliente.py repetido
 ```
 
-Manda el mismo trabajo tres veces (la tercera con la config escrita diferente pero equivalente). Las tres dan el mismo job_id, la 2 y la 3 dicen `nuevo=False` y al final hay un solo trabajo con ese id.
+Manda el mismo trabajo 3 veces (la tercera con la config escrita diferente pero es lo mismo). Las 3 dan el mismo job_id, la 2 y la 3 dicen `nuevo=False` y al final solo hay un trabajo con ese id.
 
-**2. Caida de un nodo a media ejecucion**
+**Se cae un nodo**
 
 ```
 docker compose run --rm cliente python cliente.py referencia
-# en otra terminal, cuando ya esten corriendo CNNs:
+# en otra terminal cuando ya esten corriendo cnn:
 docker compose ps
 docker stop pipelines_sd-nodo-2
 ```
 
-En unos 6 segundos (3 latidos perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y luego `[asignar] ... retoma checkpoint epoca N`: el otro nodo sigue desde el checkpoint, no desde cero.
-Con `docker compose run --rm cliente python cliente.py estado` se ve el trabajo con `reasig 1` y el nodo nuevo.
+Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. Con `cliente.py estado` se ve el trabajo con `reasig 1` y el nodo nuevo.
 
-**3. Nodo lento (timeout)**
+**Nodo lento**
 
 ```
 docker compose --profile demo up -d nodo_lento
 ```
 
-Este nodo duerme 30 s extra en cada epoca. Para que se vea rapido en la demo se pueden bajar los plazos: `PLAZO_MLP=90` y `PLAZO_CNN=90` en el docker-compose.yml y `docker compose up -d coordinador` (se recupera de disco). Despues se manda el conjunto de referencia. Al terminar la demo hay que regresar los plazos a como estaban, si no una CNN normal que tarde mas de 90 s tambien se reasigna. Cuando vence el plazo el trabajo se reasigna, y cuando el nodo lento manda su siguiente avance el coordinador le contesta `seguir=false` y se detiene.
+Este nodo se espera 30 seg de mas en cada epoca. Para que se vea rapido en la demo se bajan `PLAZO_MLP` y `PLAZO_CNN` a 90 en el docker-compose.yml y se hace `docker compose up -d coordinador`. Cuando se vence el plazo el trabajo se reasigna y al nodo lento se le dice que ya no siga. Despues hay que regresar los plazos como estaban.
 
-**4. Resultado duplicado**
+**Resultado duplicado**
 
-Si un nodo reemplazado alcanza a mandar su resultado despues de que otro ya termino, el coordinador lo descarta (`[duplicado] ... descartado`). Solo se guarda un resultado por job_id.
+Si un nodo que ya fue reemplazado alcanza a mandar su resultado despues de que otro ya termino, el coordinador lo descarta (`[duplicado] ... descartado`). Solo se guarda un resultado por job_id.
 
-**5. Caida del coordinador**
+**Se cae el coordinador**
 
 ```
 docker compose kill coordinador
 docker compose start coordinador
 ```
 
-Al arrancar lee `/estado/estado.json` y dice `Estado recuperado de disco`. Los nodos reintentan con backoff mientras no esta, y siguen con sus trabajos. Ver ARQUITECTURA.md para el detalle.
+Al volver dice `Estado recuperado de disco` y sigue con lo que tenia. Los nodos van reintentando mientras no esta.
 
-**6. Modelo invalido**
+**Modelo invalido**
 
 ```
 docker compose run --rm cliente python cliente.py invalido
@@ -216,9 +213,9 @@ docker compose run --rm cliente python cliente.py invalido
 
 Responde `INVALID_ARGUMENT - modelo 'xgboost' no soportado`.
 
-## Apagar todo
+## Apagar
 
 ```
-docker compose down        # deja guardado el estado (volumen)
-docker compose down -v     # borra tambien el estado y los resultados del coordinador
+docker compose down       # el estado se queda guardado
+docker compose down -v    # borra tambien el estado del coordinador
 ```
