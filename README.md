@@ -11,6 +11,7 @@ Equipo **Los Voyagers**
 Es un sistema que recibe peticiones para entrenar 3 modelos (regresion lineal, MLP y CNN) con los datos de nuScenes mini y los reparte entre varios nodos. Todo corre en contenedores de docker y se comunica con gRPC. El coordinador tiene una cola de trabajos, los nodos le van pidiendo trabajo cuando estan libres y si un nodo se cae o se tarda mucho sus trabajos se le pasan a otro.
 
 Otros documentos:
+
 - [ARQUITECTURA.md](ARQUITECTURA.md) diagrama y tabla de patrones
 - [REPORTE_MEDICION.md](REPORTE_MEDICION.md) tiempos y metricas
 - [BITACORA.md](BITACORA.md) experimentos
