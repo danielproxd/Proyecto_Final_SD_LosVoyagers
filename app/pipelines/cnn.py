@@ -28,19 +28,26 @@ class RedCNN(nn.Module):
         return self.fc(torch.flatten(self.pool(self.conv(x)), 1))
 
 
-def _preparar(imgs, tam):
-    x = torch.from_numpy(np.ascontiguousarray(imgs)).permute(0, 3, 1, 2).float() / 255.0
+def _preparar(imgs):
+    # las imagenes se quedan en uint8 (1 byte por pixel), si las pasamos todas a float de una vez
+    # cada cnn ocupaba como 700 MB y con 4 nodos docker se quedaba sin memoria
+    return torch.from_numpy(np.ascontiguousarray(imgs)).permute(0, 3, 1, 2)
+
+
+def _a_float(x, tam):
+    # se pasa a float y se cambia de tamaño solo el lote que se va a usar
+    x = x.float() / 255.0
     if tam != x.shape[-1]:
         x = F.interpolate(x, size=(tam, tam), mode="area")
     return x
 
 
-def _evaluar(red, x, y, lote=256):
+def _evaluar(red, x, y, tam, lote=256):
     red.eval()
     preds = []
     with torch.no_grad():
         for i in range(0, len(x), lote):
-            preds.append(red(x[i:i + lote]).argmax(1))
+            preds.append(red(_a_float(x[i:i + lote], tam)).argmax(1))
     p = torch.cat(preds).numpy() if preds else np.array([], dtype=np.int64)
     exactitud = float((p == y).mean()) if len(y) else 0.0
     matriz = np.zeros((N_CLASES, N_CLASES), dtype=int)
@@ -55,7 +62,7 @@ def entrenar(config, semilla, dir_datos, avance=None, checkpoint=None):
     torch.use_deterministic_algorithms(True)
     d = datos.recortes(dir_datos)
     tam = config["tam_img"]
-    xtr = _preparar(d["train"][0], tam)
+    xtr = _preparar(d["train"][0])
     ytr = torch.from_numpy(d["train"][1])
 
     red = RedCNN(config["filtros"], config["capas"])
@@ -78,7 +85,7 @@ def entrenar(config, semilla, dir_datos, avance=None, checkpoint=None):
         for i in range(0, len(orden), lote):
             idx = torch.from_numpy(orden[i:i + lote])
             opt.zero_grad()
-            perdida = F.cross_entropy(red(xtr[idx]), ytr[idx])
+            perdida = F.cross_entropy(red(_a_float(xtr[idx], tam)), ytr[idx])
             perdida.backward()
             opt.step()
             suma += perdida.item() * len(idx)
@@ -95,8 +102,8 @@ def entrenar(config, semilla, dir_datos, avance=None, checkpoint=None):
 
     metricas = {}
     for split in ("train", "val", "test"):
-        x = xtr if split == "train" else _preparar(d[split][0], tam)
-        exactitud, matriz = _evaluar(red, x, d[split][1])
+        x = xtr if split == "train" else _preparar(d[split][0])
+        exactitud, matriz = _evaluar(red, x, d[split][1], tam)
         metricas[f"exactitud_{split}"] = exactitud
         if split == "test":
             metricas["matriz_confusion_test"] = matriz
