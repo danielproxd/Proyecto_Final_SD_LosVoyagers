@@ -186,7 +186,7 @@ docker compose ps
 docker stop pipelines_sd-nodo-2
 ```
 
-Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. En el dashboard la pista de ese nodo se pone roja con el sello de fuera de linea y el trabajo sale con ↺ (reasignado). Con `cliente.py estado` tambien se ve el trabajo con `reasig 1` y el nodo nuevo.
+Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. En el dashboard la pista de ese nodo se pone roja y dice fuera de linea y el trabajo sale con ↺ (reasignado). Con `cliente.py estado` tambien se ve el trabajo con `reasig 1` y el nodo nuevo.
 
 **Nodo lento**
 

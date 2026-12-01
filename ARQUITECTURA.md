@@ -101,9 +101,8 @@ Elegimos copia local en cada nodo, la carpeta `datos/` se monta en `/datos` como
 
 Lo hicimos como un tablero de control de mision (por lo de voyagers), esta en http://localhost:8081 y se actualiza solo cada segundo sin recargar la pagina.
 
-- arriba una cinta que va corriendo con los ultimos eventos
-- contadores grandes de trabajos en cola, corriendo, terminados, fallidos y reasignados
-- **pistas**: cada nodo es una columna con su foco (verde vivo, rojo caido), una linea de latido, hace cuanto llego su ultimo heartbeat y cuantos trabajos lleva. Adentro salen los trabajos que esta corriendo con una barra por epoca y la perdida. Si el nodo se cae la pista se raya en rojo y sale un sello de fuera de linea
+- contadores de trabajos en cola, corriendo, terminados, fallidos y reasignados
+- **pistas**: cada nodo es una columna con su foco (verde vivo, rojo caido), hace cuanto llego su ultimo heartbeat y cuantos trabajos lleva. Adentro salen los trabajos que esta corriendo con una barra por epoca y la perdida. Si el nodo se cae la pista se pone roja y dice fuera de linea
 - **en cola**: los trabajos pendientes en el orden en que van a salir, con su color por modelo (cnn naranja, mlp azul, lineal verde) y ↺ si ya fueron reasignados
 - **bitacora de vuelo**: los trabajos terminados del mas nuevo al mas viejo con su metrica, los reasignados en amarillo. Si se pasa el mouse sale el historial del trabajo
 - **radio**: todos los eventos en vivo (nodo caido, reasignado, duplicado, terminado...)
