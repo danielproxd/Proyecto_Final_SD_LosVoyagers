@@ -105,7 +105,7 @@ El cliente tambien es un contenedor, todo es con `docker compose run --rm client
 
 ```
 # un trabajo (-p clave=valor, se puede poner varias veces)
-docker compose run --rm cliente python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=8 --esperar
+docker compose run --rm cliente python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=30 --esperar
 
 # grid search, -g para lo que cambia y -p para lo que se queda fijo
 docker compose run --rm cliente python cliente.py grid --modelo lineal -g tipo=[ridge,lasso] -g alpha=[0.01,0.1,1,10] --esperar
@@ -135,11 +135,11 @@ Lo que acepta cada modelo (si no se manda algo se usa el default):
 |---|---|
 | lineal | tipo (ridge, lasso u ols) = ridge, alpha = 1.0, normalizar = true, objetivo = num_lidar_pts |
 | mlp | capas = [64, 32], lr = 0.001, epocas = 30, lote = 64, normalizar = true, objetivo = num_lidar_pts |
-| cnn | filtros = 16, capas = 2, lr = 0.001, epocas = 8, tam_img = 64 (puede ser 16, 32 o 64), lote = 64 |
+| cnn | filtros = 16, capas = 2, lr = 0.001, epocas = 30, tam_img = 64 (puede ser 16, 32 o 64), lote = 64 |
 
 objetivo puede ser num_lidar_pts, num_radar_pts o velocidad. Si se manda otro modelo el coordinador lo rechaza con INVALID_ARGUMENT.
 
-Ojo con las epocas de la CNN: dejamos 8 en el conjunto de referencia. Hay que revisar que la CNN de 64x64 tarde por lo menos un minuto, si tarda menos se suben las epocas en `GRIDS_REFERENCIA` de `app/comun.py` y se vuelve a hacer el build.
+Ojo con las epocas de la CNN: el profe pide que un trabajo de CNN dure por lo menos un minuto. Con 8 epocas las de 32x32 tardaban como 20 seg, por eso las subimos a 30 en `GRIDS_REFERENCIA` de `app/comun.py`, asi hasta la mas chica (8 filtros, 32x32) pasa del minuto. Si se cambia hay que volver a hacer el build.
 
 ## 4. Nodos en otras compus (opcional)
 
@@ -151,7 +151,9 @@ $env:NOMBRE="diego"
 docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
 ```
 
-Es igual que en la practica P2.4, hay que poner la IP de la compu en la red (no la 172 de docker) y que el firewall deje pasar el 50051. Los nodos remotos salen en el log del coordinador con el nombre que se puso.
+Es igual que en la practica P2.4, hay que poner la IP de la compu en la red (no la 172 de docker) y que el firewall deje pasar el 50051. Los nodos remotos salen en el log del coordinador con el nombre que se puso. Si se prenden antes que el coordinador se quedan intentando registrarse hasta que conteste.
+
+La otra compu necesita el repo (git clone) y una copia de la carpeta `datos/` igualita a la de la compu del coordinador, si no el nodo rechaza los trabajos porque la version de datos no coincide.
 
 ## 5. Medir los tiempos
 
@@ -159,11 +161,19 @@ Es igual que en la practica P2.4, hay que poner la IP de la compu en la red (no 
 python medir.py --nodos 1 2 4 --repeticiones 3
 ```
 
+Nosotros medimos con 2 compus, porque en una sola laptop con 4 nodos los trabajos se peleaban por el procesador y no bajaba el tiempo. Para eso:
+
+```
+python medir.py --nodos 1 2 4 --remotos 0 1 2 --ip IP_DE_ESTA_COMPU
+```
+
+`--remotos 0 1 2` quiere decir: con 1 nodo todo en esta compu, con 2 nodos uno aqui y uno en la otra, con 4 nodos dos aqui y dos en la otra. Antes de cada corrida que usa la otra compu el script dice que comando poner alla y espera a que le den Enter, y al terminar dice como apagarlos. Los nodos de la otra compu se prenden antes y se quedan esperando al coordinador, el tiempo empieza a contar cuando se prende el coordinador.
+
 En cada repeticion corre la base (los 34 trabajos uno por uno en un contenedor, sin coordinador) y luego el sistema con 1, 2 y 4 nodos. Antes de cada corrida se borra el estado del coordinador con `docker compose down -v` porque si no los trabajos saldrian directo de lo guardado por la idempotencia. El tiempo distribuido se cuenta desde el `docker compose up` hasta que llega el ultimo resultado, o sea que tambien cuenta el arranque de los contenedores.
 
 Al final sale `resultados/REPORTE_MEDICION_generado.md` con el promedio, la desviacion, el % de reduccion y la comparacion de metricas contra la base. Si ya se midio y solo se quiere volver a hacer el reporte: `python medir.py --solo-reporte`.
 
-Para que la medicion salga justa hay que usar la misma compu, cerrar otros programas y no cambiar `HILOS_POR_TRABAJO`.
+Para que la medicion salga justa la base se corre en la compu del coordinador (la misma donde corren los nodos locales), hay que cerrar otros programas y no cambiar `HILOS_POR_TRABAJO`.
 
 Si la medicion se corta a medio camino (por ej si docker se cae) se vuelve a correr el mismo comando y sigue donde se quedo, lo que ya estaba medido no se repite. Para empezar todo de cero esta `python medir.py --de-nuevo --nodos 1 2 4 --repeticiones 3`, eso mueve lo anterior a `resultados/anteriores_...`.
 

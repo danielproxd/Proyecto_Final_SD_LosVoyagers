@@ -1,6 +1,8 @@
 # script para medir la reduccion de tiempo
 # se corre en la compu no en un contenedor porque tiene que prender y apagar los contenedores
 # python medir.py --nodos 1 2 4 --repeticiones 3
+# con 2 compus: python medir.py --nodos 1 2 4 --remotos 0 1 2 --ip 192.168.1.70
+#   (--remotos dice cuantos de esos nodos van en la otra compu, el script avisa cuando prenderlos)
 # python medir.py --solo-reporte   (solo vuelve a hacer el reporte)
 # T_base = los 34 trabajos uno por uno en un contenedor sin el sistema
 # T_distribuido = desde el docker compose up hasta que llega el ultimo resultado (cuenta el arranque)
@@ -40,7 +42,14 @@ def ya(lista, r):
     return any(x["rep"] == r for x in lista)
 
 
-def medir(nodos, reps):
+def esperar_enter(texto):
+    print("\n" + "=" * 70)
+    print(texto)
+    print("=" * 70)
+    input("cuando este listo presiona Enter aqui... ")
+
+
+def medir(nodos, reps, remotos, ip):
     # si algo falla a medio camino se vuelve a correr igual y sigue donde se quedo
     t = cargar_tiempos()
     sh("build")
@@ -55,19 +64,28 @@ def medir(nodos, reps):
             t["base"].append({"rep": r, "t": time.time() - t0})
             guardar_tiempos(t)
 
-        for n in nodos:
+        for n, k in zip(nodos, remotos):
             if ya(t["dist"].get(str(n), []), r):
                 print(f"repeticion {r} con {n} nodo(s) ya estaba medida, me la salto", flush=True)
                 continue
-            print(f"\n--- repeticion {r}, {n} nodo(s) ---", flush=True)
+            locales = n - k
+            print(f"\n--- repeticion {r}, {n} nodo(s): {locales} en esta compu y {k} en la otra ---", flush=True)
             sh("down", "-v", "--remove-orphans")     # con -v se borra el estado, si no todo saldria guardado por la idempotencia
+            if k:
+                # los nodos de la otra compu se prenden antes y se quedan esperando a que el coordinador conteste
+                esperar_enter(f"En la OTRA compu, dentro de la carpeta del proyecto, corre:\n"
+                              f'  $env:IP_COORDINADOR="{ip}"; $env:NOMBRE="pc2"\n'
+                              f"  docker compose -f docker-compose.remoto.yml up -d --scale nodo={k}")
             t0 = time.time()
-            sh("up", "-d", "--scale", f"nodo={n}", "coordinador", "nodo")
+            sh("up", "-d", "--scale", f"nodo={locales}", "coordinador", "nodo")
             sh("run", "--rm", "--no-deps", "cliente", "python", "cliente.py", "referencia",
                "--salida", f"dist_n{n}_r{r}.json")
-            t["dist"].setdefault(str(n), []).append({"rep": r, "t": time.time() - t0})
+            t["dist"].setdefault(str(n), []).append({"rep": r, "t": time.time() - t0, "remotos": k})
             guardar_tiempos(t)
             sh("down", "-v", "--remove-orphans")
+            if k:
+                esperar_enter("En la OTRA compu apaga los nodos con:\n"
+                              "  docker compose -f docker-compose.remoto.yml down")
 
 
 def resumen(valores):
@@ -143,7 +161,9 @@ def reporte():
     for n in sorted(t["dist"], key=int):
         v = [x["t"] for x in t["dist"][n]]
         p, d, mn, mx = resumen(v)
-        L.append(f"| {n} nodo(s) | {len(v)} | {p:.1f} | {d:.1f} | {mn:.1f} | {mx:.1f} | "
+        k = t["dist"][n][0].get("remotos", 0)
+        donde = f" ({int(n) - k} aqui + {k} en la otra compu)" if k else ""
+        L.append(f"| {n} nodo(s){donde} | {len(v)} | {p:.1f} | {d:.1f} | {mn:.1f} | {mx:.1f} | "
                  f"{(pb - p) / pb * 100:.1f} | {pb / p:.2f}x |")
     L.append("\nTiempos de cada corrida:\n")
     L.append("| Configuracion | Repeticion | Tiempo (s) |")
@@ -153,6 +173,23 @@ def reporte():
     for n in sorted(t["dist"], key=int):
         for x in t["dist"][n]:
             L.append(f"| {n} nodo(s) | {x['rep']} | {x['t']:.1f} |")
+
+    # cuantos trabajos hizo cada nodo (se ve el reparto de los consumidores competidores)
+    L.append("\nTrabajos que hizo cada nodo en la repeticion 1:\n")
+    L.append("| Configuracion | Nodo | Trabajos | CNN | Tiempo entrenando (s) |")
+    L.append("|---|---|---|---|---|")
+    for n in sorted(t["dist"], key=int):
+        nombre = f"dist_n{n}_r1.json"
+        if not os.path.exists(os.path.join(RES, nombre)):
+            continue
+        por_nodo = {}
+        for v in leer(nombre)["trabajos"].values():
+            c = por_nodo.setdefault(v.get("nodo", "?"), [0, 0, 0.0])
+            c[0] += 1
+            c[1] += int(v["modelo"] == "cnn")
+            c[2] += v.get("duracion", 0)
+        for nodo, (tot, cnn, dur) in sorted(por_nodo.items()):
+            L.append(f"| {n} nodo(s) | {nodo} | {tot} | {cnn} | {dur:.0f} |")
 
     L.append("\n## Metricas contra la referencia\n")
     L.append(f"Cada trabajo distribuido se compara contra el mismo job_id de la corrida base (base_r1). "
@@ -199,6 +236,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--nodos", type=int, nargs="+", default=[1, 2, 4])
     p.add_argument("--repeticiones", type=int, default=3)
+    p.add_argument("--remotos", type=int, nargs="+", help="cuantos de los nodos van en la otra compu, uno por cada valor de --nodos")
+    p.add_argument("--ip", default="IP_DE_ESTA_COMPU", help="ip de esta compu en la red (la que usan los nodos de la otra)")
     p.add_argument("--solo-reporte", action="store_true")
     p.add_argument("--de-nuevo", action="store_true", help="mueve lo que ya se midio a otra carpeta y empieza de cero")
     a = p.parse_args()
@@ -210,5 +249,8 @@ if __name__ == "__main__":
                 os.replace(os.path.join(RES, f), os.path.join(destino, f))
         print(f"lo anterior quedo en {destino}")
     if not a.solo_reporte:
-        medir(a.nodos, a.repeticiones)
+        remotos = a.remotos or [0] * len(a.nodos)
+        if len(remotos) != len(a.nodos) or any(k > n for n, k in zip(a.nodos, remotos)):
+            raise SystemExit("--remotos tiene que tener un valor por cada valor de --nodos y no ser mayor")
+        medir(a.nodos, a.repeticiones, remotos, a.ip)
     reporte()

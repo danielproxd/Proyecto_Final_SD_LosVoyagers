@@ -168,7 +168,8 @@ def cmd_referencia(stub, a):
     for t in trabajos:
         salida["trabajos"][t.job_id] = {"modelo": t.modelo, "config": json.loads(t.config_json),
                                         "estado": t.estado, "metricas": json.loads(t.metricas_json or "{}"),
-                                        "reasignaciones": t.reasignaciones, "duracion": t.duracion}
+                                        "reasignaciones": t.reasignaciones, "duracion": t.duracion,
+                                        "nodo": t.nodo}
     print()
     for modelo, r in grids.items():
         salida["grids"][modelo] = r.grid_id

@@ -9,14 +9,14 @@ Las tablas se llenan con lo que saca `python medir.py --nodos 1 2 4 --repeticion
 
 ## Como medimos
 
-- Conjunto: el de referencia, 34 trabajos. 8 de regresion lineal (ridge y lasso con alpha 0.01, 0.1, 1 y 10), 18 de MLP (capas [32], [64,32] y [128,64] por lr 0.001, 0.005 y 0.01 por 30 y 60 epocas) y 8 de CNN (8 y 16 filtros por lr 0.001 y 0.003 por imagen de 32 y 64, 8 epocas).
+- Conjunto: el de referencia, 34 trabajos. 8 de regresion lineal (ridge y lasso con alpha 0.01, 0.1, 1 y 10), 18 de MLP (capas [32], [64,32] y [128,64] por lr 0.001, 0.005 y 0.01 por 30 y 60 epocas) y 8 de CNN (8 y 16 filtros por lr 0.001 y 0.003 por imagen de 32 y 64, 30 epocas para que hasta la cnn mas chica dure mas de un minuto).
 - Datos: nuScenes mini preparado una vez con preparar_datos.py, la misma particion por escena (particion.json) y semilla 42 en todas las corridas. Version de datos: mini-c935d0ae7d
 - T_base: los 34 trabajos uno por uno en un solo contenedor con la imagen del nodo, sin coordinador ni grpc (`docker compose run base`). Se cuenta desde que se lanza el contenedor hasta que termina.
-- T_distribuido: desde el `docker compose up` (coordinador + N nodos) hasta que el cliente recibe el ultimo resultado, o sea que cuenta el arranque de los contenedores. Antes de cada corrida se borra el estado del coordinador para que no use resultados guardados.
-- Nodos: 1, 2 y 4, cada uno con limite de 1 cpu y 1.5 GB, un trabajo a la vez y 1 hilo por trabajo. La base corre en un contenedor con los mismos limites y tambien 1 hilo, para que sea justo.
+- T_distribuido: desde el `docker compose up` (coordinador + los nodos de la laptop) hasta que el cliente recibe el ultimo resultado, o sea que cuenta el arranque de los contenedores. Los nodos de la otra compu se prenden antes y se quedan esperando a que el coordinador conteste. Antes de cada corrida se borra el estado del coordinador para que no use resultados guardados.
+- Nodos: 1 nodo en la laptop; 2 nodos = 1 en la laptop y 1 en la otra compu; 4 nodos = 2 en la laptop y 2 en la otra compu. Cada nodo con limite de 2 cpu y 2 GB, maximo 2 trabajos a la vez (solo 1 cnn y 1 mlp) y 1 hilo por trabajo. La base corre en la laptop en un contenedor con los mismos limites y tambien 1 hilo, para que sea justo.
 - Repeticiones: 3 de cada una, se reporta el promedio y la desviacion estandar.
 - Formula: reduccion(%) = (T_base - T_distribuido) / T_base x 100
-- Compu donde se midio: laptop con Intel Core i7-1255U (10 nucleos, 12 hilos), 8 GB de RAM, Windows con Docker Desktop (WSL2)
+- Compus: laptop con Intel Core i7-1255U (10 nucleos, 12 hilos), 8 GB de RAM, Windows con Docker Desktop (WSL2), aqui corren el coordinador y la base. Otra compu: (procesador, nucleos y RAM), conectadas por la misma red.
 
 ## Tiempos
 
@@ -61,4 +61,6 @@ Matriz de confusion de la mejor CNN (prueba):
 
 ## Analisis
 
-(aqui va cuanto bajo el tiempo con 2 y 4 nodos y si fue proporcional o no. Lo que puede hacer que no sea lineal: el arranque de los contenedores, que al final quedan cnn largas corriendo mientras los otros nodos ya no tienen nada, y que si los 4 nodos estan en la misma compu se pelean por los mismos nucleos)
+(aqui va cuanto bajo el tiempo con 2 y 4 nodos y si fue proporcional o no)
+
+Antes de esta medicion intentamos medir todo en la laptop sola. Con 2 nodos si bajo el tiempo (16%) pero con 4 nodos salia igual o peor que la base, porque con 4 entrenamientos a la vez cada uno tardaba como 4 veces mas (la laptop tiene un procesador de bajo consumo y se le baja la velocidad cuando trabajan varios nucleos). Por eso repartimos los nodos en 2 compus. Las metricas en esa medicion tambien salieron iguales a la base en los 34 trabajos.

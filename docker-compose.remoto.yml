@@ -11,18 +11,19 @@ services:
       dockerfile: Dockerfile.nodo
     image: sd-nodo:1.0
     command: ["python", "nodo.py"]
+    restart: unless-stopped     # si el coordinador todavia no esta, el nodo se vuelve a intentar
     init: true
     environment:
       - COORDINADOR=${IP_COORDINADOR}:50051
       - NODO_ID=${NOMBRE:-remoto}
       - HB_SEG=2
-      - MAX_SLOTS=1
-      - 'CAPACIDAD={"lineal": 1, "mlp": 1, "cnn": 1}'
+      - MAX_SLOTS=2
+      - 'CAPACIDAD={"lineal": 2, "mlp": 1, "cnn": 1}'
       - HILOS_POR_TRABAJO=1
     volumes:
       - ./datos:/datos:ro
     deploy:
       resources:
         limits:
-          cpus: "1"
-          memory: 1536M
+          cpus: "2"
+          memory: 2G
