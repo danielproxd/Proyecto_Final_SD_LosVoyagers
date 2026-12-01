@@ -16,7 +16,7 @@ DEFAULTS = {
     "lineal": {"tipo": "ridge", "alpha": 1.0, "normalizar": True, "objetivo": "num_lidar_pts"},
     "mlp": {"capas": [64, 32], "lr": 0.001, "epocas": 30, "lote": 64,
             "normalizar": True, "objetivo": "num_lidar_pts"},
-    "cnn": {"filtros": 16, "capas": 2, "lr": 0.001, "epocas": 8, "tam_img": 64, "lote": 64},
+    "cnn": {"filtros": 16, "capas": 2, "lr": 0.001, "epocas": 30, "tam_img": 64, "lote": 64},
 }
 
 OBJETIVOS = ("num_lidar_pts", "num_radar_pts", "velocidad")
@@ -29,7 +29,7 @@ GRIDS_REFERENCIA = {
                      "epocas": [30, 60]},
             "base": {}},
     "cnn": {"grid": {"filtros": [8, 16], "lr": [0.001, 0.003], "tam_img": [32, 64]},
-            "base": {"epocas": 8}},
+            "base": {"epocas": 30}},   # con 30 epocas hasta la cnn mas chica (8 filtros, 32x32) pasa del minuto
 }
 SEMILLA_REFERENCIA = 42
 

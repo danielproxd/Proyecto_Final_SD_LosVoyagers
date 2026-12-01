@@ -94,7 +94,7 @@
           "filtros": 16,
           "capas": 1,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 64
         }
       },
@@ -105,7 +105,7 @@
           "filtros": 16,
           "capas": 2,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 64
         }
       },
@@ -116,7 +116,7 @@
           "filtros": 16,
           "capas": 3,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 64
         }
       }
@@ -134,7 +134,7 @@
         "config": {
           "filtros": 8,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 32
         },
         "semilla": 1
@@ -145,7 +145,7 @@
         "config": {
           "filtros": 8,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 32
         },
         "semilla": 2
@@ -156,7 +156,7 @@
         "config": {
           "filtros": 8,
           "lr": 0.001,
-          "epocas": 8,
+          "epocas": 30,
           "tam_img": 32
         },
         "semilla": 3
