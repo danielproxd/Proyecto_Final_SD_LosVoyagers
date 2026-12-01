@@ -5,6 +5,7 @@
 # todo lo importante lo guarda en disco por si se cae
 import json
 import os
+import queue
 import threading
 import time
 from concurrent import futures
@@ -54,6 +55,7 @@ class Estado:
         self.grids = {}        # grid_id -> dict
         self.nodos = {}        # nodo_id -> dict
         self.orden = 0
+        self.suscriptores = []   # colas de los que estan viendo el dashboard
         self.version_datos = comun.leer_version_datos(DIR_DATOS)
         os.makedirs(os.path.join(DIR_ESTADO, "resultados"), exist_ok=True)
         os.makedirs(os.path.join(DIR_ESTADO, "checkpoints"), exist_ok=True)
@@ -93,6 +95,37 @@ class Estado:
         print(f"Estado recuperado de disco: {cuenta}", flush=True)
 
     # trabajos
+    # eventos para el dashboard
+    def publicar(self, tipo, **datos):
+        ev = pb.Evento(tipo=tipo, json=json.dumps(datos), t=ahora())
+        for q in list(self.suscriptores):
+            try:
+                q.put_nowait(ev)
+            except queue.Full:
+                pass   # si el dashboard va lento se pierden eventos pero el coordinador no se frena
+
+    def foto(self):
+        # todo el estado en un json para el dashboard
+        with self.lock:
+            t = ahora()
+            conteo = {e: 0 for e in ("pendiente", "corriendo", "terminado", "fallido")}
+            trabajos = []
+            for j in sorted(self.trabajos.values(), key=lambda x: x["orden"]):
+                conteo[j["estado"]] += 1
+                m = j.get("metricas") or {}
+                trabajos.append({"job_id": j["job_id"], "modelo": j["modelo"], "estado": j["estado"],
+                                 "nodo": j["nodo"] or j.get("nodo_final", ""), "config": j["config"],
+                                 "avance": j["avance"], "reasignaciones": j["reasignaciones"],
+                                 "intentos": j["intentos"], "fin": j["fin"],
+                                 "metricas": {k: v for k, v in m.items() if not isinstance(v, list)},
+                                 "historial": j["historial"][-5:]})
+            nodos = [{"nodo_id": nid, "vivo": n["vivo"], "listo": n["listo"], "hace": round(t - n["ultimo_hb"], 1),
+                      "corriendo": sorted(n["corriendo"]), "terminados": n["terminados"]}
+                     for nid, n in sorted(self.nodos.items())]
+            return {"t": t, "version_datos": self.version_datos, "conteo": conteo,
+                    "reasignados": sum(1 for j in self.trabajos.values() if j["reasignaciones"]),
+                    "nodos": nodos, "trabajos": trabajos}
+
     def agregar_trabajo(self, modelo, config, semilla):
         # si el job_id ya existe no se crea otro, se regresa el que ya estaba
         config = comun.normalizar_config(modelo, config)
@@ -105,6 +138,7 @@ class Estado:
                     j["historial"].append(f"{time.strftime('%H:%M:%S')} reenviado por el usuario")
                     self.hay_trabajo.notify_all()
                     return job_id, False
+                self.publicar("repetido", job_id=job_id, estado=j["estado"])
                 return job_id, False
             self.orden += 1
             self.trabajos[job_id] = {
@@ -113,6 +147,7 @@ class Estado:
                 "intentos": 0, "reasignaciones": 0, "orden": self.orden, "creado": ahora(),
                 "asignado_en": None, "inicio": None, "fin": None, "avance": {}, "metricas": None,
                 "tiene_checkpoint": False, "historial": [f"{time.strftime('%H:%M:%S')} creado"]}
+            self.publicar("nuevo", job_id=job_id, modelo=modelo)
             self.hay_trabajo.notify_all()
             return job_id, True
 
@@ -126,9 +161,11 @@ class Estado:
         if j["intentos"] >= MAX_INTENTOS:
             j["estado"] = "fallido"
             print(f"[fallido] {j['job_id']} ya no tiene intentos: {motivo}", flush=True)
+            self.publicar("fallido", job_id=j["job_id"], motivo=motivo)
         else:
             j["estado"] = "pendiente"
             print(f"[reasignar] {j['job_id']} ({j['modelo']}) regresa a la cola: {motivo}", flush=True)
+            self.publicar("reasignado", job_id=j["job_id"], nodo=j["nodo"], motivo=motivo)
             self.hay_trabajo.notify_all()
         j["nodo"] = ""
 
@@ -249,6 +286,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 print(f"[aviso] nodo {req.nodo_id} tiene datos {req.version_datos} y el coordinador "
                       f"{self.e.version_datos}", flush=True)
         print(f"[registro] nodo {req.nodo_id} capacidad {cap}", flush=True)
+        self.e.publicar("nodo_registrado", nodo=req.nodo_id)
         return pb.Ack(ok=True, mensaje=self.e.version_datos)
 
     def Heartbeat(self, req, ctx):
@@ -258,6 +296,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 return pb.RespuestaLatido(conocido=False)   # que se registre otra vez
             if not n["vivo"]:
                 print(f"[heartbeat] nodo {req.nodo_id} volvio", flush=True)
+                self.e.publicar("nodo_vivo", nodo=req.nodo_id)
             n.update(vivo=True, listo=req.listo, ultimo_hb=ahora())
             # si segun nosotros el nodo tiene un trabajo pero el nodo ya no lo reporta, lo regresamos a la cola
             # esto pasa por ej cuando se reinicia el coordinador
@@ -308,6 +347,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
         extra = f", retoma checkpoint epoca {j['avance'].get('epoca')}" if checkpoint else ""
         print(f"[asignar] {j['job_id']} ({j['modelo']}) -> {req.nodo_id} intento {j['intentos']}{extra}",
               flush=True)
+        self.e.publicar("asignado", job_id=j["job_id"], nodo=req.nodo_id, intento=j["intentos"])
         return asig
 
     def ReportarAvance(self, req, ctx):
@@ -321,6 +361,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 ruta = os.path.join(DIR_ESTADO, "checkpoints", req.job_id + ".bin")
                 escribir_atomico(ruta, req.checkpoint)
                 j["tiene_checkpoint"] = True
+        self.e.publicar("avance", job_id=req.job_id, nodo=req.nodo_id, **j["avance"])
         return pb.RespuestaAvance(seguir=True)
 
     def ReportarResultado(self, req, ctx):
@@ -335,6 +376,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
             if j["estado"] == "terminado":
                 print(f"[duplicado] resultado de {req.job_id} desde {req.nodo_id} descartado, "
                       f"ya estaba terminado", flush=True)
+                self.e.publicar("duplicado", job_id=req.job_id, nodo=req.nodo_id)
                 return pb.Ack(ok=False, mensaje="duplicado, ya habia resultado")
             actual = j["estado"] == "corriendo" and j["nodo"] == req.nodo_id and j["intentos"] == req.intento
             if not req.ok:
@@ -358,7 +400,26 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 n["terminados"] += 1
         self.e.guardar()
         print(f"[terminado] {req.job_id} ({j['modelo']}) en {req.nodo_id}", flush=True)
+        self.e.publicar("terminado", job_id=req.job_id, nodo=req.nodo_id)
         return pb.Ack(ok=True, mensaje="guardado")
+
+    # dashboard
+    def Instantanea(self, req, ctx):
+        return pb.Foto(json=json.dumps(self.e.foto()))
+
+    def Eventos(self, req, ctx):
+        # streaming, cada dashboard que se conecta tiene su propia cola de eventos
+        q = queue.Queue(maxsize=500)
+        self.e.suscriptores.append(q)
+        try:
+            yield pb.Evento(tipo="hola", json="{}", t=ahora())
+            while ctx.is_active():
+                try:
+                    yield q.get(timeout=1.0)
+                except queue.Empty:
+                    yield pb.Evento(tipo="ping", json="{}", t=ahora())
+        finally:
+            self.e.suscriptores.remove(q)
 
     # health check
     def Ping(self, req, ctx):
@@ -377,6 +438,7 @@ def vigilante(est):
                     n["vivo"] = False
                     n["listo"] = False
                     print(f"[caido] nodo {nid}: {HB_FALTAS} latidos sin llegar", flush=True)
+                    est.publicar("nodo_caido", nodo=nid)
                     for jid in list(n["corriendo"]):
                         j = est.trabajos.get(jid)
                         if j and j["estado"] == "corriendo" and j["nodo"] == nid:

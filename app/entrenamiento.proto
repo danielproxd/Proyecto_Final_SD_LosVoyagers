@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Servicio del coordinador. Lo usan el cliente (usuario) y los nodos.
+// Servicio del coordinador. Lo usan el cliente (usuario), los nodos y el dashboard.
 // Las configuraciones y metricas van como texto JSON para no hacer un mensaje por cada modelo.
 
 service Coordinador {
@@ -17,6 +17,10 @@ service Coordinador {
   rpc PedirTrabajo (SolicitudTrabajo) returns (Asignacion);
   rpc ReportarAvance (Avance) returns (RespuestaAvance);
   rpc ReportarResultado (ResultadoNodo) returns (Ack);
+
+  // ---- dashboard ----
+  rpc Instantanea (Vacio) returns (Foto);
+  rpc Eventos (Vacio) returns (stream Evento);
 
   // ---- health check ----
   rpc Ping (Vacio) returns (Ack);
@@ -142,4 +146,14 @@ message ResultadoNodo {
   string metricas_json = 5;
   bytes modelo = 6;
   string error = 7;
+}
+
+message Foto {
+  string json = 1;
+}
+
+message Evento {
+  string tipo = 1;
+  string json = 2;
+  double t = 3;
 }
