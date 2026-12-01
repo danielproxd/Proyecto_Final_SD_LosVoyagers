@@ -82,7 +82,8 @@ def comparar(base, dist):
     for jid, b in base["trabajos"].items():
         modelo = b["modelo"]
         d = dist["trabajos"].get(jid)
-        dif, ok = 0.0, d is not None and d["estado"] == "terminado"
+        # los archivos de la base no traen estado, ahi todo esta terminado
+        dif, ok = 0.0, d is not None and d.get("estado", "terminado") == "terminado"
         if ok:
             for k, vb in b["metricas"].items():
                 if k in IGNORAR:
