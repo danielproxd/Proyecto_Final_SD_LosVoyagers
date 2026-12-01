@@ -11,6 +11,7 @@ Equipo Los Voyagers: Luis Diego Hernández López, Diego Azariel Angelo Fausto H
 | Coordinador | coordinador / sd-ligera | recibe las peticiones por grpc, arma los trabajos (y las combinaciones del grid), tiene la cola y el estado de cada trabajo, vigila los heartbeats y los plazos, reasigna y guarda todo en disco |
 | Nodo | nodo / sd-nodo (se escala con --scale) | pide trabajo cuando tiene lugar, lo corre en otro proceso, manda el avance y los checkpoints y al final el resultado. Manda heartbeat cada 2 seg |
 | Cliente | cliente / sd-ligera | lo que usa el usuario para mandar un trabajo o un grid, ver el estado y bajar las metricas y el modelo |
+| Dashboard | dashboard / sd-ligera | pagina en tiempo real (puerto 8081), recibe los eventos del coordinador por grpc streaming |
 | Base | base / sd-nodo | corre el conjunto de referencia sin el sistema para sacar el T_base |
 | Preparacion | preparar / sd-preparar | saca objetos.csv y recortes.npy de nuscenes, solo se corre una vez |
 
@@ -54,7 +55,7 @@ La particion es por escena (`particion.json`), 6 escenas para entrenar, 2 para v
 | Patron | Donde esta | Por que lo usamos |
 |---|---|---|
 | Consumidores competidores | nodo.py (correr) y PedirTrabajo | los nodos piden trabajo cuando estan libres en lugar de que el coordinador se los mande. Un nodo mas rapido termina antes y pide mas, asi el reparto se equilibra solo y el coordinador no tiene que saber la carga de cada nodo. PedirTrabajo espera hasta 2 seg a que haya algo para no estar preguntando a cada rato |
-| Bulkhead | CAPACIDAD y MAX_SLOTS del nodo y los limites de cpus y memory del compose | cada nodo corre maximo 2 trabajos y solo 1 cnn a la vez, y el contenedor tiene limite de 2 cpu y 3 GB, asi una cnn no tumba al nodo ni se acaba la memoria |
+| Bulkhead | CAPACIDAD y MAX_SLOTS del nodo y los limites de cpus y memory del compose | cada nodo corre maximo 2 trabajos y solo 1 cnn a la vez, y el contenedor tiene limite de 2 cpu y 3 GB, asi una cnn no tumba al nodo ni se acaba la memoria. El dashboard tambien esta en su propio contenedor y cada dashboard conectado tiene su cola de eventos con tope, si va lento se pierden eventos pero el coordinador no se frena |
 
 No usamos circuit breaker porque con el heartbeat, el plazo y el maximo de 4 intentos por trabajo ya cubrimos a los nodos que fallan, y preferimos dejarlo mas sencillo. Tampoco usamos kafka, embajador ni balanceadores, no hacian falta porque la cola vive en el coordinador y los consumidores competidores ya reparten la carga.
 
@@ -87,6 +88,7 @@ Lo probamos: a un trabajo de cnn le matamos el nodo en la epoca 5, otro nodo lo 
 | Resultados duplicados | un solo resultado por job_id, el segundo se descarta |
 | Error en el pipeline | el nodo lo reporta con ok=false y el trabajo regresa a la cola. Despues de 4 intentos queda fallido (se puede volver a mandar) |
 | Entrenamientos largos | checkpoints por job_id, el mlp cada 5 epocas y la cnn cada epoca |
+| Se cae el dashboard | no pasa nada, el coordinador solo deja de mandarle eventos. Cuando vuelve se conecta solo |
 | Se cae el coordinador | cada cambio importante (trabajo nuevo, asignado, reasignado, terminado) se guarda en /estado/estado.json con escritura atomica, en un volumen de docker. Mientras no esta los nodos siguen entrenando, los heartbeats fallan y las llamadas importantes (ReportarResultado, Registrar) se reintentan con backoff. Cuando arranca lee el estado, lo terminado sigue terminado y lo pendiente sigue en la cola. A los nodos que conocia y a los trabajos que estaban corriendo les da tiempo (se reinicia el reloj). Si un nodo no regresa en 6 seg se marca caido y se reasignan sus trabajos. Si regresa pero en su heartbeat ya no trae un trabajo que el coordinador tenia como suyo, ese trabajo regresa a la cola. Lo que si se puede perder es el avance de las epocas mientras estaba caido si el nodo no alcanzo a mandar el checkpoint, pero se sigue desde el ultimo que si se guardo |
 
 Lo que no cubrimos: sigue habiendo un solo coordinador. Si se pierde el disco donde esta el volumen estado se pierde la cola, para eso habria que tener otro coordinador con el estado replicado y eso ya no lo pide el proyecto.
@@ -94,3 +96,16 @@ Lo que no cubrimos: sigue habiendo un solo coordinador. Si se pierde el disco do
 ## Donde estan los datos
 
 Elegimos copia local en cada nodo, la carpeta `datos/` se monta en `/datos` como solo lectura. Es lo mas simple, no se pasan datos por la red mientras se entrena y si el coordinador se pone lento no afecta la lectura. Lo malo es que hay que copiar la carpeta una vez a cada compu antes de medir. Para que nadie entrene con otros datos sin darse cuenta, el nodo manda su `version.txt` al registrarse y revisa que cada trabajo traiga la misma version, si no coincide lo rechaza.
+
+## Dashboard (punto extra)
+
+Lo hicimos como un tablero de control de mision (por lo de voyagers), esta en http://localhost:8081 y se actualiza solo cada segundo sin recargar la pagina.
+
+- arriba una cinta que va corriendo con los ultimos eventos
+- contadores grandes de trabajos en cola, corriendo, terminados, fallidos y reasignados
+- **pistas**: cada nodo es una columna con su foco (verde vivo, rojo caido), una linea de latido, hace cuanto llego su ultimo heartbeat y cuantos trabajos lleva. Adentro salen los trabajos que esta corriendo con una barra por epoca y la perdida. Si el nodo se cae la pista se raya en rojo y sale un sello de fuera de linea
+- **en cola**: los trabajos pendientes en el orden en que van a salir, con su color por modelo (cnn naranja, mlp azul, lineal verde) y ↺ si ya fueron reasignados
+- **bitacora de vuelo**: los trabajos terminados del mas nuevo al mas viejo con su metrica, los reasignados en amarillo. Si se pasa el mouse sale el historial del trabajo
+- **radio**: todos los eventos en vivo (nodo caido, reasignado, duplicado, terminado...)
+
+Como funciona: el coordinador publica los eventos con `Eventos` (grpc server streaming). El backend del dashboard (dashboard.py) esta suscrito y cuando le llega un evento pide la foto del estado con `Instantanea` (maximo 2 veces por segundo). La pagina le pregunta cada segundo a `/api/estado`. Si el coordinador no responde el dashboard sigue arriba, se pone "SIN ENLACE" y se reconecta con backoff. Esta en su propio contenedor con limite de 0.5 cpu y 256 MB.

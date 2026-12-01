@@ -26,6 +26,7 @@ app/
   nodo.py               el worker, pide trabajo, lo corre y manda el resultado
   pipelines/            lineal.py, mlp.py, cnn.py y datos.py
   cliente.py            lo que usa el usuario para mandar trabajos
+  dashboard.py          dashboard en tiempo real (static/index.html es la pagina)
   base.py               corrida sin distribuir para sacar el T_base
   healthcheck.py        health check de los contenedores
 preparacion/
@@ -33,7 +34,7 @@ preparacion/
   particion.json        que escenas van a train, val y test
   datos_prueba.py       datos falsos, solo para probar que levanta
 experimentos/           los experimentos de la bitacora
-Dockerfile              imagen del coordinador y el cliente
+Dockerfile              imagen del coordinador, el cliente y el dashboard
 Dockerfile.nodo         imagen de los nodos (versiones fijas, solo cpu)
 Dockerfile.preparar     imagen para preparar los datos
 docker-compose.yml      todo el sistema en una compu
@@ -87,7 +88,9 @@ docker compose up -d --build --scale nodo=4
 docker compose ps
 ```
 
-Se prende el coordinador y 4 nodos. Los nodos esperan a que el health check del coordinador salga bien para arrancar. La primera vez se tarda porque descarga pytorch.
+Se prende el coordinador, 4 nodos y el dashboard. Los nodos esperan a que el health check del coordinador salga bien para arrancar. La primera vez se tarda porque descarga pytorch.
+
+El dashboard queda en http://localhost:8081 (lo pusimos en el 8081 porque en una de nuestras compus el 8080 ya estaba ocupado, si se quiere otro se cambia en el docker-compose.yml).
 
 Para ver lo que va pasando:
 
@@ -164,7 +167,7 @@ Para que la medicion salga justa hay que usar la misma compu, cerrar otros progr
 
 ## Demostracion
 
-Con el sistema arriba (`docker compose up -d --scale nodo=3`) y el log del coordinador abierto en otra terminal (`docker compose logs -f coordinador`).
+Con el sistema arriba (`docker compose up -d --scale nodo=3`), el dashboard abierto en http://localhost:8081 y el log del coordinador en otra terminal (`docker compose logs -f coordinador`).
 
 **Envio repetido**
 
@@ -183,7 +186,7 @@ docker compose ps
 docker stop pipelines_sd-nodo-2
 ```
 
-Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. Con `cliente.py estado` se ve el trabajo con `reasig 1` y el nodo nuevo.
+Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. En el dashboard la pista de ese nodo se pone roja con el sello de fuera de linea y el trabajo sale con ↺ (reasignado). Con `cliente.py estado` tambien se ve el trabajo con `reasig 1` y el nodo nuevo.
 
 **Nodo lento**
 

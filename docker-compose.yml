@@ -1,6 +1,7 @@
 # todo el sistema en una compu
 # docker compose up -d --build --scale nodo=4
 # para mandar trabajos: docker compose run --rm cliente python cliente.py referencia
+# dashboard: http://localhost:8081
 name: pipelines_sd
 
 services:
@@ -59,6 +60,23 @@ services:
         limits:
           cpus: "2"             # igual a MAX_SLOTS x HILOS_POR_TRABAJO
           memory: 3G
+    networks: [red-sd]
+
+  dashboard:
+    image: sd-ligera:1.0
+    pull_policy: never        # usa la misma imagen del coordinador
+    command: ["python", "dashboard.py"]
+    environment:
+      - COORDINADOR=coordinador:50051
+    ports:
+      - "8081:8080"           # en la compu de luis el 8080 ya estaba ocupado
+    depends_on:
+      - coordinador
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     networks: [red-sd]
 
   # estos de abajo no se prenden con up, se usan con docker compose run
