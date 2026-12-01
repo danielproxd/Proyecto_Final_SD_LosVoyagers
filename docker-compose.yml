@@ -17,7 +17,7 @@ services:
       - HB_FALTAS=3         # latidos perdidos para darlo por caido (6 s)
       - PLAZO_LINEAL=120    # timeout por trabajo segun el modelo
       - PLAZO_MLP=900
-      - PLAZO_CNN=1800
+      - PLAZO_CNN=3600
       - MAX_INTENTOS=4
     volumes:
       - estado:/estado          # cola y resultados en disco (para recuperarse si se cae)
@@ -47,9 +47,8 @@ services:
     environment:
       - COORDINADOR=coordinador:50051
       - HB_SEG=2
-      - MAX_SLOTS=1                                  # bulkhead: un trabajo a la vez por nodo
-      - 'CAPACIDAD={"lineal": 1, "mlp": 1, "cnn": 1}'
-      # con 2 trabajos por nodo y 4 nodos la laptop (8 GB de ram) se quedaba sin memoria
+      - MAX_SLOTS=2                                  # bulkhead: maximo 2 trabajos a la vez
+      - 'CAPACIDAD={"lineal": 2, "mlp": 1, "cnn": 1}'  # varias lineales juntas pero una sola cnn
       - HILOS_POR_TRABAJO=1
     volumes:
       - ./datos:/datos:ro       # copia local de los datos ya preparados
@@ -59,8 +58,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1"             # igual a MAX_SLOTS x HILOS_POR_TRABAJO
-          memory: 1536M
+          cpus: "2"             # igual a MAX_SLOTS x HILOS_POR_TRABAJO
+          memory: 2G
     networks: [red-sd]
 
   dashboard:
@@ -106,8 +105,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1"   # igual que un nodo
-          memory: 1536M
+          cpus: "2"   # igual que un nodo
+          memory: 2G
 
   # nodo lento para la demo del timeout, docker compose --profile demo up -d nodo_lento
   nodo_lento:

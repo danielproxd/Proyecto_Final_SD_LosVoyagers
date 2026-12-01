@@ -27,8 +27,8 @@ DIR_TRABAJO = os.environ.get("DIR_TRABAJO", "/trabajo")
 NODO_ID = (os.environ.get("NODO_ID") or socket.gethostname()[:8]) + "-" + os.urandom(2).hex()
 HB_SEG = float(os.environ.get("HB_SEG", 2))
 # bulkhead, cuantos trabajos de cada tipo puede correr a la vez y cuantos en total
-CAPACIDAD = json.loads(os.environ.get("CAPACIDAD", '{"lineal": 1, "mlp": 1, "cnn": 1}'))
-MAX_SLOTS = int(os.environ.get("MAX_SLOTS", 1))
+CAPACIDAD = json.loads(os.environ.get("CAPACIDAD", '{"lineal": 2, "mlp": 1, "cnn": 1}'))
+MAX_SLOTS = int(os.environ.get("MAX_SLOTS", 2))
 HILOS_POR_TRABAJO = int(os.environ.get("HILOS_POR_TRABAJO", 1))
 # para la demo del nodo lento, segundos de mas en cada epoca
 RETRASO_EPOCA = float(os.environ.get("RETRASO_EPOCA", 0))
@@ -98,10 +98,18 @@ class Nodo:
         return True
 
     def registrar(self):
-        comun.con_reintento(self.stub.Registrar,
-                            pb.InfoNodo(nodo_id=NODO_ID, capacidad_json=json.dumps(CAPACIDAD),
-                                        version_datos=self.version),
-                            timeout=5, intentos=20, nombre="Registrar")
+        # se queda intentando hasta que el coordinador conteste (puede que todavia no este prendido,
+        # por ej los nodos de la otra compu que se prenden antes)
+        while True:
+            try:
+                comun.con_reintento(self.stub.Registrar,
+                                    pb.InfoNodo(nodo_id=NODO_ID, capacidad_json=json.dumps(CAPACIDAD),
+                                                version_datos=self.version),
+                                    timeout=5, intentos=6, nombre="Registrar")
+                return
+            except grpc.RpcError as e:
+                print(f"[registro] el coordinador no contesta ({e.code().name}), sigo intentando", flush=True)
+                time.sleep(5)
 
     def latidos(self):
         while True:

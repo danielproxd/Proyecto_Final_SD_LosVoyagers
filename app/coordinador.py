@@ -26,7 +26,7 @@ MAX_INTENTOS = int(os.environ.get("MAX_INTENTOS", 4))
 # plazo maximo de cada trabajo segun el modelo, en segundos
 PLAZOS = {"lineal": float(os.environ.get("PLAZO_LINEAL", 120)),
           "mlp": float(os.environ.get("PLAZO_MLP", 900)),
-          "cnn": float(os.environ.get("PLAZO_CNN", 1800))}
+          "cnn": float(os.environ.get("PLAZO_CNN", 3600))}
 # primero salen las cnn, luego mlp y al final lineal, para que no quede una cnn sola al final
 PRIORIDAD = {"cnn": 0, "mlp": 1, "lineal": 2}
 TERMINALES = ("terminado", "fallido")
