@@ -3,3 +3,4 @@ nuscenes/
 resultados/modelos/
 __pycache__/
 app/entrenamiento_pb2*.py
+resultados/anteriores_*/

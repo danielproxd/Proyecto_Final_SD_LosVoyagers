@@ -36,18 +36,29 @@ def guardar_tiempos(t):
         json.dump(t, f, indent=2)
 
 
+def ya(lista, r):
+    return any(x["rep"] == r for x in lista)
+
+
 def medir(nodos, reps):
+    # si algo falla a medio camino se vuelve a correr igual y sigue donde se quedo
     t = cargar_tiempos()
     sh("build")
     for r in range(1, reps + 1):
-        print(f"\n--- repeticion {r}, base sin distribuir ---", flush=True)
-        sh("down", "-v", "--remove-orphans")
-        t0 = time.time()
-        sh("run", "--rm", "--no-deps", "base", "python", "base.py", "--salida", f"base_r{r}.json")
-        t["base"].append({"rep": r, "t": time.time() - t0})
-        guardar_tiempos(t)
+        if ya(t["base"], r):
+            print(f"repeticion {r} base ya estaba medida, me la salto", flush=True)
+        else:
+            print(f"\n--- repeticion {r}, base sin distribuir ---", flush=True)
+            sh("down", "-v", "--remove-orphans")
+            t0 = time.time()
+            sh("run", "--rm", "--no-deps", "base", "python", "base.py", "--salida", f"base_r{r}.json")
+            t["base"].append({"rep": r, "t": time.time() - t0})
+            guardar_tiempos(t)
 
         for n in nodos:
+            if ya(t["dist"].get(str(n), []), r):
+                print(f"repeticion {r} con {n} nodo(s) ya estaba medida, me la salto", flush=True)
+                continue
             print(f"\n--- repeticion {r}, {n} nodo(s) ---", flush=True)
             sh("down", "-v", "--remove-orphans")     # con -v se borra el estado, si no todo saldria guardado por la idempotencia
             t0 = time.time()
@@ -188,7 +199,15 @@ if __name__ == "__main__":
     p.add_argument("--nodos", type=int, nargs="+", default=[1, 2, 4])
     p.add_argument("--repeticiones", type=int, default=3)
     p.add_argument("--solo-reporte", action="store_true")
+    p.add_argument("--de-nuevo", action="store_true", help="mueve lo que ya se midio a otra carpeta y empieza de cero")
     a = p.parse_args()
+    if a.de_nuevo and os.path.exists(TIEMPOS):
+        destino = os.path.join(RES, "anteriores_" + time.strftime("%Y%m%d_%H%M"))
+        os.makedirs(destino)
+        for f in os.listdir(RES):
+            if f.endswith(".json") or f.endswith(".md"):
+                os.replace(os.path.join(RES, f), os.path.join(destino, f))
+        print(f"lo anterior quedo en {destino}")
     if not a.solo_reporte:
         medir(a.nodos, a.repeticiones)
     reporte()

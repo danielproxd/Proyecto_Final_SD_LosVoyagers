@@ -165,6 +165,8 @@ Al final sale `resultados/REPORTE_MEDICION_generado.md` con el promedio, la desv
 
 Para que la medicion salga justa hay que usar la misma compu, cerrar otros programas y no cambiar `HILOS_POR_TRABAJO`.
 
+Si la medicion se corta a medio camino (por ej si docker se cae) se vuelve a correr el mismo comando y sigue donde se quedo, lo que ya estaba medido no se repite. Para empezar todo de cero esta `python medir.py --de-nuevo --nodos 1 2 4 --repeticiones 3`, eso mueve lo anterior a `resultados/anteriores_...`.
+
 ## Demostracion
 
 Con el sistema arriba (`docker compose up -d --scale nodo=3`), el dashboard abierto en http://localhost:8081 y el log del coordinador en otra terminal (`docker compose logs -f coordinador`).
