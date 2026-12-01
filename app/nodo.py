@@ -27,8 +27,8 @@ DIR_TRABAJO = os.environ.get("DIR_TRABAJO", "/trabajo")
 NODO_ID = (os.environ.get("NODO_ID") or socket.gethostname()[:8]) + "-" + os.urandom(2).hex()
 HB_SEG = float(os.environ.get("HB_SEG", 2))
 # bulkhead, cuantos trabajos de cada tipo puede correr a la vez y cuantos en total
-CAPACIDAD = json.loads(os.environ.get("CAPACIDAD", '{"lineal": 2, "mlp": 2, "cnn": 1}'))
-MAX_SLOTS = int(os.environ.get("MAX_SLOTS", 2))
+CAPACIDAD = json.loads(os.environ.get("CAPACIDAD", '{"lineal": 1, "mlp": 1, "cnn": 1}'))
+MAX_SLOTS = int(os.environ.get("MAX_SLOTS", 1))
 HILOS_POR_TRABAJO = int(os.environ.get("HILOS_POR_TRABAJO", 1))
 # para la demo del nodo lento, segundos de mas en cada epoca
 RETRASO_EPOCA = float(os.environ.get("RETRASO_EPOCA", 0))

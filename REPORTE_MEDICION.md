@@ -13,10 +13,10 @@ Las tablas se llenan con lo que saca `python medir.py --nodos 1 2 4 --repeticion
 - Datos: nuScenes mini preparado una vez con preparar_datos.py, la misma particion por escena (particion.json) y semilla 42 en todas las corridas. Version de datos: mini-c935d0ae7d
 - T_base: los 34 trabajos uno por uno en un solo contenedor con la imagen del nodo, sin coordinador ni grpc (`docker compose run base`). Se cuenta desde que se lanza el contenedor hasta que termina.
 - T_distribuido: desde el `docker compose up` (coordinador + N nodos) hasta que el cliente recibe el ultimo resultado, o sea que cuenta el arranque de los contenedores. Antes de cada corrida se borra el estado del coordinador para que no use resultados guardados.
-- Nodos: 1, 2 y 4, cada uno con limite de 2 cpu y 3 GB, maximo 2 trabajos a la vez (solo 1 cnn) y 1 hilo por trabajo. La base tambien usa 1 hilo por trabajo para que sea justo.
+- Nodos: 1, 2 y 4, cada uno con limite de 1 cpu y 1.5 GB, un trabajo a la vez y 1 hilo por trabajo. La base corre en un contenedor con los mismos limites y tambien 1 hilo, para que sea justo.
 - Repeticiones: 3 de cada una, se reporta el promedio y la desviacion estandar.
 - Formula: reduccion(%) = (T_base - T_distribuido) / T_base x 100
-- Compu donde se midio: (procesador, nucleos, RAM y sistema operativo)
+- Compu donde se midio: laptop con Intel Core i7-1255U (10 nucleos, 12 hilos), 8 GB de RAM, Windows con Docker Desktop (WSL2)
 
 ## Tiempos
 

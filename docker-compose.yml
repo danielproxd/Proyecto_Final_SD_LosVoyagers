@@ -47,8 +47,9 @@ services:
     environment:
       - COORDINADOR=coordinador:50051
       - HB_SEG=2
-      - MAX_SLOTS=2                                  # bulkhead: maximo 2 trabajos a la vez
-      - 'CAPACIDAD={"lineal": 2, "mlp": 2, "cnn": 1}'  # y solo una CNN
+      - MAX_SLOTS=1                                  # bulkhead: un trabajo a la vez por nodo
+      - 'CAPACIDAD={"lineal": 1, "mlp": 1, "cnn": 1}'
+      # con 2 trabajos por nodo y 4 nodos la laptop (8 GB de ram) se quedaba sin memoria
       - HILOS_POR_TRABAJO=1
     volumes:
       - ./datos:/datos:ro       # copia local de los datos ya preparados
@@ -58,8 +59,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2"             # igual a MAX_SLOTS x HILOS_POR_TRABAJO
-          memory: 3G
+          cpus: "1"             # igual a MAX_SLOTS x HILOS_POR_TRABAJO
+          memory: 1536M
     networks: [red-sd]
 
   dashboard:
@@ -105,8 +106,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2"
-          memory: 3G
+          cpus: "1"   # igual que un nodo
+          memory: 1536M
 
   # nodo lento para la demo del timeout, docker compose --profile demo up -d nodo_lento
   nodo_lento:
