@@ -139,7 +139,7 @@ Lo que acepta cada modelo (si no se manda algo se usa el default):
 
 objetivo puede ser num_lidar_pts, num_radar_pts o velocidad. Si se manda otro modelo el coordinador lo rechaza con INVALID_ARGUMENT.
 
-Ojo con las epocas de la CNN: el profe pide que un trabajo de CNN dure por lo menos un minuto. Con 8 epocas las de 32x32 tardaban como 20 seg, y con 30 epocas la mas chica tardo 59 seg, por eso las subimos a 40 en `GRIDS_REFERENCIA` de `app/comun.py`, asi hasta la mas chica (8 filtros, 32x32) pasa del minuto. Si se cambia hay que volver a hacer el build.
+Ojo con las epocas de la CNN: el profe pide que un trabajo de CNN dure por lo menos un minuto. Con 8 epocas las de 32x32 tardaban como 20 seg, y con 30 epocas la mas chica tardo 59 seg, por eso las subimos a 40 en `GRIDS_REFERENCIA` de `app/comun.py`, asi las 2 mas chicas (8 filtros, 32x32) duran como un minuto (de 58.4 a 65.5 seg en la base, en las corridas con el sistema de 68 seg para arriba) y las otras 6 pasan del minuto. Si se cambia hay que volver a hacer el build.
 
 ## 4. Nodos en otras compus (opcional)
 
@@ -161,7 +161,7 @@ La otra compu necesita el repo (git clone) y una copia de la carpeta `datos/` ig
 python medir.py --nodos 1 2 4 --repeticiones 3
 ```
 
-Nosotros medimos con 2 compus, porque en una sola laptop con 4 nodos los trabajos se peleaban por el procesador y no bajaba el tiempo. Para eso:
+La medicion del reporte la hicimos con ese comando, con todos los nodos en una sola laptop. Tambien se puede medir con 2 compus, por si en una sola los nodos se pelean por el procesador. Para eso:
 
 ```
 python medir.py --nodos 1 2 4 --remotos 0 1 2 --ip IP_DE_ESTA_COMPU

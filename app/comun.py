@@ -29,7 +29,7 @@ GRIDS_REFERENCIA = {
                      "epocas": [30, 60]},
             "base": {}},
     "cnn": {"grid": {"filtros": [8, 16], "lr": [0.001, 0.003], "tam_img": [32, 64]},
-            "base": {"epocas": 40}},   # con 40 epocas hasta la cnn mas chica (8 filtros, 32x32) pasa del minuto
+            "base": {"epocas": 40}},   # con 40 epocas las cnn mas chicas (8 filtros, 32x32) duran como un minuto
 }
 SEMILLA_REFERENCIA = 42
 
