@@ -107,6 +107,7 @@ message Latido {
 
 message RespuestaLatido {
   bool conocido = 1;
+  bool datos_distintos = 2;     // true = el nodo tiene otra version de datos, no se le da trabajo
 }
 
 message SolicitudTrabajo {

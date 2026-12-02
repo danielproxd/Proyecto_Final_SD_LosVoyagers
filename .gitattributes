@@ -1,0 +1,3 @@
+# particion.json entra en el hash de la version de datos
+# si git le cambia los saltos de linea en windows sale otra version y otros job_id
+*.json text eol=lf

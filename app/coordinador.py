@@ -82,7 +82,7 @@ class Estado:
         t = ahora()
         # a los nodos que ya conocia les damos tiempo para que vuelvan a mandar latido
         for nid, n in datos.get("nodos", {}).items():
-            n.update(ultimo_hb=t, vivo=True, corriendo=set())
+            n.update(ultimo_hb=t, vivo=True, listo=False, corriendo=set())   # listo hasta su primer latido
             self.nodos[nid] = n
         for j in self.trabajos.values():
             if j["estado"] == "corriendo":
@@ -170,9 +170,9 @@ class Estado:
         j["nodo"] = ""
 
 
-def nuevo_nodo(capacidad):
+def nuevo_nodo(capacidad, version_datos):
     return {"vivo": True, "listo": False, "ultimo_hb": ahora(), "corriendo": set(),
-            "terminados": 0, "capacidad": capacidad}
+            "terminados": 0, "capacidad": capacidad, "version_datos": version_datos}
 
 
 class Servicio(pb_grpc.CoordinadorServicer):
@@ -279,12 +279,12 @@ class Servicio(pb_grpc.CoordinadorServicer):
             cap = json.loads(req.capacidad_json or "{}")
             if req.nodo_id in self.e.nodos:
                 n = self.e.nodos[req.nodo_id]
-                n.update(vivo=True, ultimo_hb=ahora(), capacidad=cap)
+                n.update(vivo=True, ultimo_hb=ahora(), capacidad=cap, version_datos=req.version_datos)
             else:
-                self.e.nodos[req.nodo_id] = nuevo_nodo(cap)
+                self.e.nodos[req.nodo_id] = nuevo_nodo(cap, req.version_datos)
             if req.version_datos != self.e.version_datos:
                 print(f"[aviso] nodo {req.nodo_id} tiene datos {req.version_datos} y el coordinador "
-                      f"{self.e.version_datos}", flush=True)
+                      f"{self.e.version_datos}, no se le va a dar trabajo", flush=True)
         print(f"[registro] nodo {req.nodo_id} capacidad {cap}", flush=True)
         self.e.publicar("nodo_registrado", nodo=req.nodo_id)
         return pb.Ack(ok=True, mensaje=self.e.version_datos)
@@ -297,7 +297,9 @@ class Servicio(pb_grpc.CoordinadorServicer):
             if not n["vivo"]:
                 print(f"[heartbeat] nodo {req.nodo_id} volvio", flush=True)
                 self.e.publicar("nodo_vivo", nodo=req.nodo_id)
-            n.update(vivo=True, listo=req.listo, ultimo_hb=ahora())
+            # un nodo con otra version de datos no esta listo, si no rechazaria los trabajos hasta dejarlos fallidos
+            distintos = n.get("version_datos", self.e.version_datos) != self.e.version_datos
+            n.update(vivo=True, listo=req.listo and not distintos, ultimo_hb=ahora())
             # si segun nosotros el nodo tiene un trabajo pero el nodo ya no lo reporta, lo regresamos a la cola
             # esto pasa por ej cuando se reinicia el coordinador
             reportados = set(req.corriendo)
@@ -306,7 +308,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 if j and j["estado"] == "corriendo" and jid not in reportados \
                         and ahora() - j["asignado_en"] > 3 * HB_SEG:
                     self.e.regresar_a_cola(j, "el nodo ya no lo tiene")
-        return pb.RespuestaLatido(conocido=True)
+        return pb.RespuestaLatido(conocido=True, datos_distintos=distintos)
 
     def PedirTrabajo(self, req, ctx):
         libres = set(req.libres)
@@ -361,6 +363,7 @@ class Servicio(pb_grpc.CoordinadorServicer):
                 ruta = os.path.join(DIR_ESTADO, "checkpoints", req.job_id + ".bin")
                 escribir_atomico(ruta, req.checkpoint)
                 j["tiene_checkpoint"] = True
+                self.e.guardar()   # si no, al caerse el coordinador se olvida que ya habia checkpoint
         self.e.publicar("avance", job_id=req.job_id, nodo=req.nodo_id, **j["avance"])
         return pb.RespuestaAvance(seguir=True)
 

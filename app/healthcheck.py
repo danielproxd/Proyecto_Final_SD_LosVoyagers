@@ -15,7 +15,7 @@ def coordinador():
 def nodo():
     # el nodo esta bien si tiene sus datos y su ultimo heartbeat llego hace poco
     if not os.path.exists("/tmp/nodo_listo"):
-        raise SystemExit("sin datos")
+        raise SystemExit("sin datos o con otra version de datos")
     with open("/tmp/nodo_ultimo_hb") as f:
         if time.time() - float(f.read()) > 15:
             raise SystemExit("sin heartbeat reciente")

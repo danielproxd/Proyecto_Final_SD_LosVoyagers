@@ -81,6 +81,7 @@ class Nodo:
         self.lock = threading.Lock()
         self.activos = {}     # job_id -> modelo
         self.listo = False
+        self.datos_distintos = False   # lo dice el coordinador en cada latido
         self.version = comun.leer_version_datos(DIR_DATOS)
         # forkserver ya tiene torch y sklearn importados, cada trabajo sale de ahi
         # sin esto se tardaba como 2-3 seg en importar torch en cada trabajo
@@ -111,6 +112,18 @@ class Nodo:
                 print(f"[registro] el coordinador no contesta ({e.code().name}), sigo intentando", flush=True)
                 time.sleep(5)
 
+    def marcar_datos(self, distintos):
+        # si los datos no son los del coordinador el nodo no pide trabajo y su health check sale mal
+        if distintos != self.datos_distintos:
+            print("[datos] mi version no es la del coordinador, no pido trabajo" if distintos
+                  else "[datos] la version ya coincide", flush=True)
+            self.datos_distintos = distintos
+        if self.listo and not distintos:
+            with open(ARCHIVO_LISTO, "w") as f:
+                f.write("ok")
+        elif os.path.exists(ARCHIVO_LISTO):
+            os.remove(ARCHIVO_LISTO)
+
     def latidos(self):
         while True:
             with self.lock:
@@ -121,6 +134,7 @@ class Nodo:
                 if not r.conocido:
                     print("El coordinador no me conoce (se reinicio?), me registro otra vez", flush=True)
                     self.registrar()
+                self.marcar_datos(r.datos_distintos)
                 with open(ARCHIVO_HB, "w") as f:
                     f.write(str(time.time()))
             except grpc.RpcError as e:
@@ -212,14 +226,11 @@ class Nodo:
         print(f"Nodo {NODO_ID} | coordinador {COORDINADOR} | capacidad {CAPACIDAD} max {MAX_SLOTS} | "
               f"datos {self.version}", flush=True)
         self.listo = self.revisar_datos()
-        if self.listo:
-            with open(ARCHIVO_LISTO, "w") as f:
-                f.write("ok")
         self.registrar()
         threading.Thread(target=self.latidos, daemon=True).start()
         while True:
             libres = self.libres()
-            if not self.listo or not libres:
+            if not self.listo or self.datos_distintos or not libres:
                 time.sleep(0.5)
                 continue
             try:
@@ -230,6 +241,7 @@ class Nodo:
                 time.sleep(2)
                 continue
             if not asig.hay:
+                time.sleep(0.2)   # por si el coordinador contesto luego luego (todavia no estamos listos)
                 continue
             if asig.version_datos != self.version:
                 self.reportar(asig, False, error=f"version de datos distinta: nodo {self.version}, "

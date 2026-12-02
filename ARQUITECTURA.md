@@ -95,7 +95,7 @@ Lo que no cubrimos: sigue habiendo un solo coordinador. Si se pierde el disco do
 
 ## Donde estan los datos
 
-Elegimos copia local en cada nodo, la carpeta `datos/` se monta en `/datos` como solo lectura. Es lo mas simple, no se pasan datos por la red mientras se entrena y si el coordinador se pone lento no afecta la lectura. Lo malo es que hay que copiar la carpeta una vez a cada compu antes de medir. Para que nadie entrene con otros datos sin darse cuenta, el nodo manda su `version.txt` al registrarse y revisa que cada trabajo traiga la misma version, si no coincide lo rechaza.
+Elegimos copia local en cada nodo, la carpeta `datos/` se monta en `/datos` como solo lectura. Es lo mas simple, no se pasan datos por la red mientras se entrena y si el coordinador se pone lento no afecta la lectura. Lo malo es que hay que copiar la carpeta una vez a cada compu antes de medir. Para que nadie entrene con otros datos sin darse cuenta, el nodo manda su `version.txt` al registrarse y si no coincide con la del coordinador se marca como no listo y no recibe trabajos. El nodo tambien revisa que cada trabajo traiga la misma version.
 
 ## Dashboard (punto extra)
 
