@@ -25,11 +25,50 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 - **Configuracion:** 34 trabajos, semilla 42. Lineal: ridge y lasso con alpha 0.01, 0.1, 1, 10. MLP: capas [32], [64,32], [128,64] por lr 0.001, 0.005, 0.01 por 30 y 60 epocas. CNN: 8 y 16 filtros por lr 0.001 y 0.003 por imagen 32 y 64, 2 capas, 40 epocas.
 - **Resultados (la mejor de cada grid, elegida con validacion):**
 
-| Modelo | Mejor job_id | Config | Validacion | Prueba | Nodo |
-|---|---|---|---|---|---|
-| lineal | 313d6d20f022 | lasso, alpha 10 | RMSE 317.390, R2 0.1759 | RMSE 224.511, R2 0.0889 | 9252ab2e-8e48 |
-| mlp | 7aa147fe40e4 | capas [128, 64], lr 0.001, 30 epocas | RMSE 92.365, R2 0.9302 | RMSE 68.682, R2 0.9147 | 5d5c8838-7eed |
-| cnn | 02027fa28fd7 | 16 filtros, lr 0.003, imagen 64 | exactitud 0.7093 | exactitud 0.8260 | 30cbe283-0372 |
+| Modelo | Mejor job_id | Config | Validacion | Prueba | Tiempo (s) | Nodo |
+|---|---|---|---|---|---|---|
+| lineal | 313d6d20f022 | lasso, alpha 10 | RMSE 317.390, R2 0.1759 | RMSE 224.511, R2 0.0889 | 0.15 | 9252ab2e-8e48 |
+| mlp | 7aa147fe40e4 | capas [128, 64], lr 0.001, 30 epocas | RMSE 92.365, R2 0.9302 | RMSE 68.682, R2 0.9147 | 4.985 | 5d5c8838-7eed |
+| cnn | 02027fa28fd7 | 16 filtros, lr 0.003, imagen 64 | exactitud 0.7093 | exactitud 0.8260 | 505.41 | 30cbe283-0372 |
+
+- **Los 34 trabajos:**
+
+| job_id | Modelo | Configuracion | Validacion | Prueba | Tiempo (s) | Nodo |
+|---|---|---|---|---|---|---|
+| c279f7b3232e | lineal | ridge, alpha 0.01 | RMSE 360.857, R2 -0.0653 | RMSE 229.413, R2 0.0487 | 0.128 | 30cbe283-0372 |
+| 6c5c8d8f9c96 | lineal | lasso, alpha 0.01 | RMSE 360.560, R2 -0.0635 | RMSE 229.362, R2 0.0492 | 3.082 | 9252ab2e-8e48 |
+| 7beed88d6869 | lineal | ridge, alpha 0.1 | RMSE 360.835, R2 -0.0651 | RMSE 229.409, R2 0.0488 | 0.132 | cccb8674-5a6a |
+| 6edb8466267c | lineal | lasso, alpha 0.1 | RMSE 357.880, R2 -0.0478 | RMSE 228.904, R2 0.0529 | 0.254 | 5d5c8838-7eed |
+| 12c624002af5 | lineal | ridge, alpha 1 | RMSE 360.609, R2 -0.0638 | RMSE 229.371, R2 0.0491 | 0.132 | cccb8674-5a6a |
+| 0a84fd2f4e50 | lineal | lasso, alpha 1 | RMSE 336.586, R2 0.0732 | RMSE 225.769, R2 0.0787 | 0.144 | 30cbe283-0372 |
+| ddb0f9ea0624 | lineal | ridge, alpha 10 | RMSE 358.453, R2 -0.0511 | RMSE 229.004, R2 0.0521 | 0.209 | 9252ab2e-8e48 |
+| 313d6d20f022 | lineal | lasso, alpha 10 | RMSE 317.390, R2 0.1759 | RMSE 224.511, R2 0.0889 | 0.15 | 9252ab2e-8e48 |
+| c0118ed3b3e2 | mlp | capas [32], lr 0.001, 30 epocas | RMSE 284.466, R2 0.3380 | RMSE 139.981, R2 0.6458 | 1.003 | 9252ab2e-8e48 |
+| 1c633a26ff89 | mlp | capas [32], lr 0.005, 30 epocas | RMSE 289.807, R2 0.3129 | RMSE 157.054, R2 0.5542 | 1.022 | 5d5c8838-7eed |
+| 4bb859891cc8 | mlp | capas [32], lr 0.01, 30 epocas | RMSE 182.436, R2 0.7277 | RMSE 123.762, R2 0.7231 | 1.065 | cccb8674-5a6a |
+| 8c68e4e93947 | mlp | capas [32], lr 0.001, 60 epocas | RMSE 348.554, R2 0.0061 | RMSE 137.126, R2 0.6601 | 2.568 | 30cbe283-0372 |
+| 59e38b9f01eb | mlp | capas [32], lr 0.005, 60 epocas | RMSE 375.726, R2 -0.1549 | RMSE 149.011, R2 0.5987 | 3.02 | 5d5c8838-7eed |
+| e8fd60a4426e | mlp | capas [32], lr 0.01, 60 epocas | RMSE 142.935, R2 0.8329 | RMSE 104.106, R2 0.8041 | 2.866 | cccb8674-5a6a |
+| f3eaedd14efe | mlp | capas [64, 32], lr 0.001, 30 epocas | RMSE 158.289, R2 0.7950 | RMSE 96.464, R2 0.8318 | 2.53 | 9252ab2e-8e48 |
+| 081c7ab77860 | mlp | capas [64, 32], lr 0.005, 30 epocas | RMSE 545.117, R2 -1.4309 | RMSE 85.638, R2 0.8674 | 2.423 | 30cbe283-0372 |
+| 9d48ef008157 | mlp | capas [64, 32], lr 0.01, 30 epocas | RMSE 247.187, R2 0.5002 | RMSE 130.328, R2 0.6930 | 2.391 | 5d5c8838-7eed |
+| 8b7b4283846b | mlp | capas [64, 32], lr 0.001, 60 epocas | RMSE 117.531, R2 0.8870 | RMSE 87.472, R2 0.8617 | 4.642 | cccb8674-5a6a |
+| f2af3cd11ab7 | mlp | capas [64, 32], lr 0.005, 60 epocas | RMSE 104.113, R2 0.9113 | RMSE 67.604, R2 0.9174 | 5.032 | 9252ab2e-8e48 |
+| 658ad3b10d56 | mlp | capas [64, 32], lr 0.01, 60 epocas | RMSE 159.833, R2 0.7910 | RMSE 93.785, R2 0.8410 | 4.892 | 30cbe283-0372 |
+| 7aa147fe40e4 | mlp | capas [128, 64], lr 0.001, 30 epocas | RMSE 92.365, R2 0.9302 | RMSE 68.682, R2 0.9147 | 4.985 | 5d5c8838-7eed |
+| ea2618988a6a | mlp | capas [128, 64], lr 0.005, 30 epocas | RMSE 120.027, R2 0.8821 | RMSE 76.442, R2 0.8944 | 4.58 | cccb8674-5a6a |
+| 4ed01173802b | mlp | capas [128, 64], lr 0.01, 30 epocas | RMSE 220.629, R2 0.6018 | RMSE 111.174, R2 0.7766 | 4.599 | 9252ab2e-8e48 |
+| e28649bf92ed | mlp | capas [128, 64], lr 0.001, 60 epocas | RMSE 106.143, R2 0.9078 | RMSE 70.770, R2 0.9095 | 8.705 | 30cbe283-0372 |
+| e2bddb57fccc | mlp | capas [128, 64], lr 0.005, 60 epocas | RMSE 144.318, R2 0.8296 | RMSE 78.111, R2 0.8897 | 8.268 | 5d5c8838-7eed |
+| 97ae6ac37f8b | mlp | capas [128, 64], lr 0.01, 60 epocas | RMSE 270.709, R2 0.4005 | RMSE 96.016, R2 0.8334 | 8.266 | cccb8674-5a6a |
+| 57ce769a7bac | cnn | 8 filtros, lr 0.001, imagen 32 | exactitud 0.6575 | exactitud 0.7102 | 129.096 | cccb8674-5a6a |
+| 0ff0844f0831 | cnn | 8 filtros, lr 0.001, imagen 64 | exactitud 0.6198 | exactitud 0.6879 | 324.833 | 30cbe283-0372 |
+| a057e47d2460 | cnn | 8 filtros, lr 0.003, imagen 32 | exactitud 0.6893 | exactitud 0.7827 | 129.194 | 5d5c8838-7eed |
+| 3b24c8e8aecc | cnn | 8 filtros, lr 0.003, imagen 64 | exactitud 0.6827 | exactitud 0.7715 | 324.303 | 9252ab2e-8e48 |
+| cabe1e9ebc34 | cnn | 16 filtros, lr 0.001, imagen 32 | exactitud 0.6683 | exactitud 0.8043 | 204.571 | cccb8674-5a6a |
+| 4f38df118c67 | cnn | 16 filtros, lr 0.001, imagen 64 | exactitud 0.6276 | exactitud 0.7443 | 575.254 | 5d5c8838-7eed |
+| a4f9458e4726 | cnn | 16 filtros, lr 0.003, imagen 32 | exactitud 0.7045 | exactitud 0.8402 | 171.145 | 9252ab2e-8e48 |
+| 02027fa28fd7 | cnn | 16 filtros, lr 0.003, imagen 64 | exactitud 0.7093 | exactitud 0.8260 | 505.41 | 30cbe283-0372 |
 
 - **Conclusion:** La primera hipótesis se cumplió con claridad: el MLP le ganó por mucho a la regresión lineal (RMSE en prueba 68.7 contra 224.5). La lineal casi no explica nada, con R2 de 0.09 en prueba. La segunda no quedó clara. La mejor CNN sí fue de 64x64, pero ganó por solo 0.5 puntos en validación, y en 3 de los 4 pares con la misma configuración ganó la de 32x32. Además, lasso con alpha 10 está en el borde del grid, así que quizá un alpha mayor funcionaría mejor. De la clase "otros" no concluimos nada porque en prueba solo hay 3 recortes.
 
