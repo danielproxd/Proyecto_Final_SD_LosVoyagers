@@ -153,7 +153,7 @@ docker compose -f docker-compose.remoto.yml up -d --build --scale nodo=2
 
 Es igual que en la practica P2.4, hay que poner la IP de la compu en la red (no la 172 de docker) y que el firewall deje pasar el 50051. Los nodos remotos salen en el log del coordinador con el nombre que se puso. Si se prenden antes que el coordinador se quedan intentando registrarse hasta que conteste.
 
-La otra compu necesita el repo (git clone) y una copia de la carpeta `datos/` igualita a la de la compu del coordinador, si no el coordinador no le da trabajos porque la version de datos no coincide (en el log del nodo sale `[datos]` y en el dashboard dice SIN DATOS).
+La otra compu necesita el repo (`git clone https://github.com/danielproxd/Proyecto_Final_SD_LosVoyagers.git`) y una copia de la carpeta `datos/` igualita a la de la compu del coordinador, si no el coordinador no le da trabajos porque la version de datos no coincide (en el log del nodo sale `[datos]` y en el dashboard dice SIN DATOS).
 
 ## 5. Medir los tiempos
 
