@@ -31,7 +31,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 | mlp | 7aa147fe40e4 | capas [128, 64], lr 0.001, 30 epocas | RMSE 92.365, R2 0.9302 | RMSE 68.682, R2 0.9147 | 5d5c8838-7eed |
 | cnn | 02027fa28fd7 | 16 filtros, lr 0.003, imagen 64 | exactitud 0.7093 | exactitud 0.8260 | 30cbe283-0372 |
 
-- **Conclusion:** Se cumplio la primera parte: el MLP le gano por mucho a la lineal (RMSE en prueba 68.7 contra 224.5). La lineal casi no explica nada (R2 de 0.09 en prueba). La segunda parte no queda clara: la mejor cnn si fue de 64x64, pero solo por 0.5 puntos en validacion, y en 3 de los 4 pares con la misma configuracion gano la de 32x32. Tambien vimos que lasso alpha 10 esta en la orilla del grid, entonces tal vez un alpha mas grande seria mejor. En la cnn solo hay 3 recortes de otros en prueba, de esa clase no concluimos nada.
+- **Conclusion:** La primera hipótesis se cumplió con claridad: el MLP le ganó por mucho a la regresión lineal (RMSE en prueba 68.7 contra 224.5). La lineal casi no explica nada, con R2 de 0.09 en prueba. La segunda no quedó clara. La mejor CNN sí fue de 64x64, pero ganó por solo 0.5 puntos en validación, y en 3 de los 4 pares con la misma configuración ganó la de 32x32. Además, lasso con alpha 10 está en el borde del grid, así que quizá un alpha mayor funcionaría mejor. De la clase "otros" no concluimos nada porque en prueba solo hay 3 recortes.
 
 ---
 
@@ -50,7 +50,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 | Ridge normalizado | 7beed88d6869 | RMSE 360.835, R2 -0.0651 | RMSE 229.409, R2 0.0488 | 0.132 | cccb8674-5a6a |
 | Ridge sin normalizar | 5a40e5b9c10f | RMSE 360.303, R2 -0.0620 | RMSE 229.319, R2 0.0495 | 0.078 | 30cbe283-0372 |
 
-- **Conclusion:** Se cumplio a medias. En validacion el MLP salio casi igual (RMSE 103.0 sin normalizar y 104.1 normalizado), pero en prueba sin normalizar fue 19% peor (80.7 contra 67.6). En ridge casi no cambio, como pensabamos. Aprendimos que normalizar ayudo en prueba pero no tanto como creiamos, y que con una sola semilla no es seguro.
+- **Conclusion:** Se cumplió a medias. En validación el MLP quedó casi igual con y sin normalizar (RMSE 104.1 contra 103.0), pero en prueba sin normalizar fue 19% peor (80.7 contra 67.6). En ridge casi no cambió nada, como esperábamos. Normalizar ayudó en prueba, pero menos de lo que pensábamos, y con una sola semilla no podemos asegurar que la diferencia sea real.
 
 ---
 
@@ -67,7 +67,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 | Ridge velocidad | 2253f545dca7 | RMSE 5.524, R2 -0.2051 | RMSE 6.400, R2 -0.4622 | 0.082 | cccb8674-5a6a |
 | MLP velocidad | 3dbd379667b4 | RMSE 5.253, R2 -0.0895 | RMSE 6.004, R2 -0.2866 | 2.744 | 30cbe283-0372 |
 
-- **Conclusion:** Se cumplio que el R2 es bajo y que el MLP gana por poco, pero salio peor de lo esperado: el R2 es negativo en validacion y en prueba en los dos modelos, o sea que predecir siempre el promedio seria mejor. En entrenamiento el MLP llego a R2 0.49, entonces aprendio cosas que no sirven en otras escenas. Aprendimos que con estas variables no se puede predecir la velocidad.
+- **Conclusion:** Acertamos en que el R2 sería bajo y que el MLP ganaría por poco, pero salió peor de lo esperado. El R2 es negativo en validación y en prueba en los dos modelos, o sea que predecir siempre el promedio habría sido mejor. El MLP llegó a R2 0.49 en entrenamiento, así que aprendió cosas que no sirven en otras escenas. Con estas variables no se puede predecir la velocidad.
 
 ---
 
@@ -85,7 +85,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 | CNN 2 capas | 4f38df118c67 | exactitud 0.6276 | exactitud 0.7443 | 575.254 | 5d5c8838-7eed |
 | CNN 3 capas | c08b611aaaec | exactitud 0.7141 | exactitud 0.8675 | 626.067 | cccb8674-5a6a |
 
-- **Conclusion:** Se cumplio que con 3 capas hay mas exactitud: 0.8675 en prueba contra 0.7443 con 2 y 0.7115 con 1, y tardo mas (626, 575 y 330 seg). Los peatones bien clasificados pasaron de 326 a 426 y a 439 de 523. Lo de los conos y barreras no se puede comprobar porque en prueba solo hay 3 recortes de otros. Tambien gana a la mejor cnn del grid en validacion (0.7141 contra 0.7093), pero por muy poco. El entrenamiento llego a 0.94 y la validacion a 0.71, entonces hay sobreajuste.
+- **Conclusion:** Se cumplió: más capas dieron más exactitud y más tiempo. En prueba la exactitud fue 0.7115 con 1 capa, 0.7443 con 2 y 0.8675 con 3, y el tiempo fue 330, 575 y 626 s. Los peatones bien clasificados pasaron de 326 a 426 y a 439 de 523. Con 3 capas también superó por muy poco a la mejor CNN del grid en validación (0.7141 contra 0.7093). Hay sobreajuste: entrenamiento llegó a 0.94 y validación a 0.71. Lo de conos y barreras no se puede comprobar porque en prueba solo hay 3 recortes de "otros".
 
 ---
 
@@ -103,4 +103,4 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 | semilla 2 | f49e6345037e | exactitud 0.6764 | exactitud 0.7820 | 90.296 | 9252ab2e-8e48 |
 | semilla 3 | 93d328bf4537 | exactitud 0.6657 | exactitud 0.7356 | 84.603 | 5d5c8838-7eed |
 
-- **Conclusion:** No se cumplio. En validacion se movio 2.1 puntos (de 0.6657 a 0.6868) y en prueba 7.3 puntos (de 0.7090 a 0.7820) solo por cambiar la semilla. Aprendimos que las diferencias chicas entre configuraciones de la cnn no son confiables, por ejemplo las 0.5 puntos entre las dos mejores del grid. La mejora de E3 (8.7 puntos en validacion) es mas grande que eso, pero para estar seguros habria que repetirla con varias semillas.
+- **Conclusion:** No se cumplió. Con solo cambiar la semilla, la exactitud se movió 2.1 puntos en validación (de 0.6657 a 0.6868) y 7.3 puntos en prueba (de 0.7090 a 0.7820). Por eso las diferencias chicas entre configuraciones de la CNN no son confiables, por ejemplo los 0.5 puntos entre las dos mejores del grid. La mejora de E3 (8.7 puntos en validación) es mayor que esa variación, pero para estar seguros habría que repetirla con varias semillas.
