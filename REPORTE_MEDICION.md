@@ -9,7 +9,7 @@ Las tablas se llenan con lo que saca `python medir.py --nodos 1 2 4 --repeticion
 
 ## Como medimos
 
-- Conjunto: el de referencia, 34 trabajos. 8 de regresion lineal (ridge y lasso con alpha 0.01, 0.1, 1 y 10), 18 de MLP (capas [32], [64,32] y [128,64] por lr 0.001, 0.005 y 0.01 por 30 y 60 epocas) y 8 de CNN (8 y 16 filtros por lr 0.001 y 0.003 por imagen de 32 y 64, 30 epocas para que hasta la cnn mas chica dure mas de un minuto).
+- Conjunto: el de referencia, 34 trabajos. 8 de regresion lineal (ridge y lasso con alpha 0.01, 0.1, 1 y 10), 18 de MLP (capas [32], [64,32] y [128,64] por lr 0.001, 0.005 y 0.01 por 30 y 60 epocas) y 8 de CNN (8 y 16 filtros por lr 0.001 y 0.003 por imagen de 32 y 64, 40 epocas para que hasta la cnn mas chica dure mas de un minuto).
 - Datos: nuScenes mini preparado una vez con preparar_datos.py, la misma particion por escena (particion.json) y semilla 42 en todas las corridas. Version de datos: mini-c935d0ae7d
 - T_base: los 34 trabajos uno por uno en un solo contenedor con la imagen del nodo, sin coordinador ni grpc (`docker compose run base`). Se cuenta desde que se lanza el contenedor hasta que termina.
 - T_distribuido: desde el `docker compose up` (coordinador + los nodos de la laptop) hasta que el cliente recibe el ultimo resultado, o sea que cuenta el arranque de los contenedores. Los nodos de la otra compu se prenden antes y se quedan esperando a que el coordinador conteste. Antes de cada corrida se borra el estado del coordinador para que no use resultados guardados.

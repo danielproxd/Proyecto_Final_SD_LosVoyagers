@@ -105,7 +105,7 @@ El cliente tambien es un contenedor, todo es con `docker compose run --rm client
 
 ```
 # un trabajo (-p clave=valor, se puede poner varias veces)
-docker compose run --rm cliente python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=30 --esperar
+docker compose run --rm cliente python cliente.py enviar --modelo cnn -p filtros=16 -p epocas=40 --esperar
 
 # grid search, -g para lo que cambia y -p para lo que se queda fijo
 docker compose run --rm cliente python cliente.py grid --modelo lineal -g tipo=[ridge,lasso] -g alpha=[0.01,0.1,1,10] --esperar
@@ -135,11 +135,11 @@ Lo que acepta cada modelo (si no se manda algo se usa el default):
 |---|---|
 | lineal | tipo (ridge, lasso u ols) = ridge, alpha = 1.0, normalizar = true, objetivo = num_lidar_pts |
 | mlp | capas = [64, 32], lr = 0.001, epocas = 30, lote = 64, normalizar = true, objetivo = num_lidar_pts |
-| cnn | filtros = 16, capas = 2, lr = 0.001, epocas = 30, tam_img = 64 (puede ser 16, 32 o 64), lote = 64 |
+| cnn | filtros = 16, capas = 2, lr = 0.001, epocas = 40, tam_img = 64 (puede ser 16, 32 o 64), lote = 64 |
 
 objetivo puede ser num_lidar_pts, num_radar_pts o velocidad. Si se manda otro modelo el coordinador lo rechaza con INVALID_ARGUMENT.
 
-Ojo con las epocas de la CNN: el profe pide que un trabajo de CNN dure por lo menos un minuto. Con 8 epocas las de 32x32 tardaban como 20 seg, por eso las subimos a 30 en `GRIDS_REFERENCIA` de `app/comun.py`, asi hasta la mas chica (8 filtros, 32x32) pasa del minuto. Si se cambia hay que volver a hacer el build.
+Ojo con las epocas de la CNN: el profe pide que un trabajo de CNN dure por lo menos un minuto. Con 8 epocas las de 32x32 tardaban como 20 seg, y con 30 epocas la mas chica tardo 59 seg, por eso las subimos a 40 en `GRIDS_REFERENCIA` de `app/comun.py`, asi hasta la mas chica (8 filtros, 32x32) pasa del minuto. Si se cambia hay que volver a hacer el build.
 
 ## 4. Nodos en otras compus (opcional)
 

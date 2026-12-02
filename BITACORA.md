@@ -20,7 +20,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 - **ID:** REF. grid_id lineal: ______ mlp: ______ cnn: ______
 - **Hipotesis:** pensamos que el MLP le va a ganar a la regresion lineal en RMSE porque la relacion entre la distancia y los puntos de lidar no es lineal (los puntos bajan muy rapido conforme el objeto esta mas lejos). En la cnn pensamos que las imagenes de 64x64 van a dar mejor exactitud que las de 32x32.
 - **Modelo y datos:** los 3 modelos, objetivo num_lidar_pts para lineal y MLP, recortes con 3 clases para la CNN.
-- **Configuracion:** 34 trabajos, semilla 42. Lineal: ridge y lasso con alpha 0.01, 0.1, 1, 10. MLP: capas [32], [64,32], [128,64] por lr 0.001, 0.005, 0.01 por 30 y 60 epocas. CNN: 8 y 16 filtros por lr 0.001 y 0.003 por imagen 32 y 64, 2 capas, 30 epocas.
+- **Configuracion:** 34 trabajos, semilla 42. Lineal: ridge y lasso con alpha 0.01, 0.1, 1, 10. MLP: capas [32], [64,32], [128,64] por lr 0.001, 0.005, 0.01 por 30 y 60 epocas. CNN: 8 y 16 filtros por lr 0.001 y 0.003 por imagen 32 y 64, 2 capas, 40 epocas.
 - **Resultados (la mejor de cada grid, elegida con validacion):**
 
 | Modelo | Mejor job_id | Config | Validacion | Prueba | Nodo |
@@ -74,7 +74,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 - **ID:** E3, job_id: ______
 - **Hipotesis:** con 3 capas la red ve patrones mas grandes del recorte y deberia distinguir mejor los peatones de los conos y barreras, entonces esperamos mas exactitud que con 1 o 2 capas, pero que tarde mas.
 - **Modelo y datos:** CNN, recortes de 64x64, 3 clases.
-- **Configuracion:** 16 filtros, lr 0.001, 30 epocas, imagen 64, con 1, 2 y 3 capas. Semilla 42. La de 2 capas es igual a una del grid de referencia entonces el sistema no la vuelve a entrenar (tiene el mismo job_id).
+- **Configuracion:** 16 filtros, lr 0.001, 40 epocas, imagen 64, con 1, 2 y 3 capas. Semilla 42. La de 2 capas es igual a una del grid de referencia entonces el sistema no la vuelve a entrenar (tiene el mismo job_id).
 - **Resultados:**
 
 | Variante | job_id | Validacion | Prueba | Tiempo (s) | Nodo |
@@ -92,7 +92,7 @@ Datos en todos: nuScenes mini (version mini-c935d0ae7d), particion por escena de
 - **ID:** E4, job_id: ______
 - **Hipotesis:** con la misma configuracion y diferente semilla la exactitud se deberia mover poco (menos de 2 puntos). Si se mueve mas entonces las diferencias chicas entre configuraciones del grid no son confiables.
 - **Modelo y datos:** CNN, recortes de 32x32, 3 clases.
-- **Configuracion:** 8 filtros, 2 capas, lr 0.001, 30 epocas, imagen 32, semillas 1, 2 y 3.
+- **Configuracion:** 8 filtros, 2 capas, lr 0.001, 40 epocas, imagen 32, semillas 1, 2 y 3.
 - **Resultados:**
 
 | Variante | job_id | Validacion | Prueba | Tiempo (s) | Nodo |
