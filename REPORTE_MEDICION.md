@@ -15,7 +15,7 @@ Las tablas se llenan con lo que saca `python medir.py --nodos 1 2 4 --repeticion
 - Nodos: 1, 2 y 4 contenedores nodo, todos en la misma laptop (`--scale nodo=N`). Cada nodo con limite de 2 cpu y 2 GB, maximo 2 trabajos a la vez (solo 1 cnn y 1 mlp) y 1 hilo por trabajo. La base corre en la misma laptop en un contenedor con los mismos limites y tambien 1 hilo, para que sea justo.
 - Repeticiones: 3 de cada una, se reporta el promedio y la desviacion estandar.
 - Formula: reduccion(%) = (T_base - T_distribuido) / T_base x 100
-- Compu: una sola laptop con Intel Core i5-13450HX (10 nucleos, 16 hilos) y 16 GB de RAM, Windows 11 con Docker Desktop 29.9.3 (WSL2, Docker ve 16 cpu y 7.6 GB). Estuvo conectada a la corriente y sin suspenderse toda la medicion. Fecha: 2 de diciembre de 2026, de 10:31 a 14:45. Las 12 corridas se hicieron una tras otra.
+- Compu: una sola laptop con Intel Core i5-13450HX (10 nucleos, 16 hilos) y 16 GB de RAM, Windows 11 con Docker Desktop (motor de Docker 29.9.3, WSL2, Docker ve 16 cpu y 7.6 GB). Estuvo conectada a la corriente y sin suspenderse toda la medicion. Fecha: 2 de diciembre de 2026, de 10:31 a 14:45. Las 12 corridas se hicieron una tras otra.
 
 ## Tiempos
 
@@ -69,7 +69,7 @@ Ojo: en prueba solo hay 3 recortes de otros (de 1615), entonces de esa clase no 
 **No fue proporcional.** Con 4 nodos lo ideal seria 4 veces mas rapido y salio 1.76. En los datos se ven dos causas:
 
 1. Los trabajos se frenan entre ellos. Una cnn tarda en promedio 178 seg en la base, 211 con 1 nodo, 236 con 2 y 291 con 4. Sumando lo que dura cada trabajo, la base junta unos 1472 seg y con 4 nodos como 2420, o sea 64% mas. Creemos que es porque los 4 nodos comparten el mismo procesador, la memoria y la temperatura de la laptop, pero eso no lo medimos por separado.
-2. El reparto no queda parejo. La cola es por orden de llegada y las cnn mas pesadas van al final. En la repeticion 1 con 4 nodos, uno sumo 858 seg de trabajo y otro solo 353, y al final se espera al que le toco la cnn pesada. Si se repartiera perfecto serian como 608 seg y no 844.
+2. El reparto no queda parejo. La cola manda primero las cnn, pero entre las cnn el orden es por llegada y las mas pesadas (16 filtros, 64x64) entran al ultimo. En la repeticion 1 con 4 nodos, uno sumo 831 seg de cnn y otro solo 329, y al final todos esperan al que le toco la cnn pesada. Si cada cnn tardara lo mismo pero salieran primero las pesadas, calculamos que serian como 634 seg de cnn y no 831.
 
 **Con 1 nodo es mas lento que la base** porque paga el coordinador, los latidos, los checkpoints y grpc, y no hay con quien repartir. Ademas corre dos trabajos a la vez. No medimos cuanto pone cada cosa.
 
@@ -77,7 +77,7 @@ Ojo: en prueba solo hay 3 recortes de otros (de 1615), entonces de esa clase no 
 
 **Las metricas salieron identicas.** Los 34 trabajos de las 9 corridas distribuidas dieron lo mismo que la base, diferencia 0 (la tolerancia era 1e-6), y las matrices de confusion son iguales. Ningun trabajo se reasigno en la medicion. Repartir el trabajo no cambio los resultados.
 
-**Que mejorariamos:** mandar primero los trabajos pesados para que no quede una cnn larga sola al final, y usar mas computadoras para que no compitan por el mismo procesador.
+**Que mejorariamos:** ordenar tambien las cnn de la mas pesada a la mas ligera para que no quede una larga sola al final (ahorita solo se ordena por tipo de modelo), y usar mas computadoras para que no compitan por el mismo procesador.
 
 ### Medicion anterior
 

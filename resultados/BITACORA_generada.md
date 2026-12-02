@@ -1,6 +1,6 @@
 # Bitacora de experimentos (generada por el sistema)
 
-Generada el 2026-12-02 20:46. Todos los trabajos se mandaron por el coordinador con `cliente.py experimentos`.
+Generada el 2026-12-02 20:46 UTC (14:46 hora de Mexico). Todos los trabajos se mandaron por el coordinador con `cliente.py experimentos`.
 
 ## REF - Conjunto de referencia
 
@@ -29,7 +29,7 @@ Generada el 2026-12-02 20:46. Todos los trabajos se mandaron por el coordinador 
 | Ridge normalizado | 7beed88d6869 | RMSE 360.835, R2 -0.0651 | RMSE 229.409, R2 0.0488 | 0.132 | cccb8674-5a6a |
 | Ridge sin normalizar | 5a40e5b9c10f | RMSE 360.303, R2 -0.0620 | RMSE 229.319, R2 0.0495 | 0.078 | 30cbe283-0372 |
 
-- **Conclusion:** (escribir aqui si se cumplio la hipotesis y que aprendimos)
+- **Conclusion:** esta en `BITACORA.md`
 
 ## E2 - Predecir la velocidad en lugar de los puntos de lidar
 
@@ -46,7 +46,7 @@ Generada el 2026-12-02 20:46. Todos los trabajos se mandaron por el coordinador 
 | Ridge velocidad | 2253f545dca7 | RMSE 5.524, R2 -0.2051 | RMSE 6.400, R2 -0.4622 | 0.082 | cccb8674-5a6a |
 | MLP velocidad | 3dbd379667b4 | RMSE 5.253, R2 -0.0895 | RMSE 6.004, R2 -0.2866 | 2.744 | 30cbe283-0372 |
 
-- **Conclusion:** (escribir aqui si se cumplio la hipotesis y que aprendimos)
+- **Conclusion:** esta en `BITACORA.md`
 
 ## E3 - CNN con mas capas
 
@@ -65,7 +65,7 @@ Generada el 2026-12-02 20:46. Todos los trabajos se mandaron por el coordinador 
 | CNN 2 capas | 4f38df118c67 | exactitud 0.6276 | exactitud 0.7443 | 575.254 | 5d5c8838-7eed |
 | CNN 3 capas | c08b611aaaec | exactitud 0.7141 | exactitud 0.8675 | 626.067 | cccb8674-5a6a |
 
-- **Conclusion:** (escribir aqui si se cumplio la hipotesis y que aprendimos)
+- **Conclusion:** esta en `BITACORA.md`
 
 ## E4 - Cambiar solo la semilla en la CNN
 
@@ -84,4 +84,4 @@ Generada el 2026-12-02 20:46. Todos los trabajos se mandaron por el coordinador 
 | semilla 2 | f49e6345037e | exactitud 0.6764 | exactitud 0.7820 | 90.296 | 9252ab2e-8e48 |
 | semilla 3 | 93d328bf4537 | exactitud 0.6657 | exactitud 0.7356 | 84.603 | 5d5c8838-7eed |
 
-- **Conclusion:** (escribir aqui si se cumplio la hipotesis y que aprendimos)
+- **Conclusion:** esta en `BITACORA.md`

@@ -40,6 +40,7 @@ docker-compose.yml      todo el sistema en una compu
 docker-compose.remoto.yml   para levantar nodos en otras compus
 medir.py                mide los tiempos con 1, 2 y 4 nodos y hace el reporte
 docs/                   diagrama de la arquitectura
+resultados/             los json de la medicion y los reportes que generan medir.py y el cliente
 ```
 
 ## Que se necesita
@@ -178,7 +179,9 @@ Si la medicion se corta a medio camino (por ej si docker se cae) se vuelve a cor
 
 ## Demostracion
 
-Con el sistema arriba (`docker compose up -d --scale nodo=3`), el dashboard abierto en http://localhost:8081 y el log del coordinador en otra terminal (`docker compose logs -f coordinador`).
+El sistema se acuerda de los trabajos que ya hizo, si se van a repetir primero hay que borrar el estado (`docker compose down -v`), si no salen terminados luego luego y no hay que apagar. Ojo: eso borra los resultados y modelos que tenia guardados el coordinador, no los archivos de `resultados/`.
+
+Con el sistema arriba (`docker compose up -d --build --scale nodo=3`), el dashboard abierto en http://localhost:8081 y el log del coordinador en otra terminal (`docker compose logs -f coordinador`).
 
 **Envio repetido**
 
@@ -190,22 +193,31 @@ Manda el mismo trabajo 3 veces (la tercera con la config escrita diferente pero 
 
 **Se cae un nodo**
 
+Se mandan 2 cnn con 3 nodos, asi queda uno libre que toma el trabajo de inmediato:
+
 ```
-docker compose run --rm cliente python cliente.py referencia
-# en otra terminal cuando ya esten corriendo cnn:
-docker compose ps
-docker stop pipelines_sd-nodo-2
+docker compose run --rm cliente python cliente.py grid --modelo cnn -g "filtros=[8,16]" -p lr=0.001 -p tam_img=32 -p epocas=40
+# como a los 30 seg, NODO son los primeros 8 caracteres del nodo que esta entrenando (se ve en el dashboard):
+docker stop NODO
 ```
 
 Como a los 6 segundos (3 heartbeats perdidos) el coordinador marca el nodo como caido y regresa sus trabajos a la cola. En el log sale `[caido]`, `[reasignar]` y despues `[asignar] ... retoma checkpoint epoca N`, el otro nodo sigue desde el checkpoint no desde cero. En el dashboard la pista de ese nodo se pone roja y dice fuera de linea y el trabajo sale con ↺ (reasignado). Con `cliente.py estado` tambien se ve el trabajo con `reasig 1` y el nodo nuevo.
 
 **Nodo lento**
 
+Este nodo se espera 30 seg de mas en cada epoca. Para que se vea rapido se bajan `PLAZO_MLP` y `PLAZO_CNN` a 90 en el docker-compose.yml. Se usa una cnn chica de 10 epocas porque una normal se pasa de los 90 seg. Los nodos normales se apagan un momento para que el trabajo le toque al lento:
+
 ```
-docker compose --profile demo up -d nodo_lento
+docker compose up -d --no-deps coordinador
+docker compose stop nodo
+docker compose --profile demo up -d --no-deps nodo_lento
+# cuando el nodo lento ya salga en el dashboard:
+docker compose run --rm --no-deps cliente python cliente.py enviar --modelo cnn -p filtros=8 -p tam_img=32 -p epocas=10 -p lr=0.001
+# cuando ya lo este corriendo:
+docker compose start nodo
 ```
 
-Este nodo se espera 30 seg de mas en cada epoca. Para que se vea rapido en la demo se bajan `PLAZO_MLP` y `PLAZO_CNN` a 90 en el docker-compose.yml y se hace `docker compose up -d coordinador`. Cuando se vence el plazo el trabajo se reasigna y al nodo lento se le dice que ya no siga. Despues hay que regresar los plazos como estaban.
+Cuando se vence el plazo el trabajo se reasigna, otro nodo lo retoma del checkpoint y al nodo lento se le dice que ya no siga. Al terminar se quita el nodo lento (`docker compose --profile demo rm -sf nodo_lento`), se regresan los plazos como estaban y se hace `docker compose up -d --no-deps coordinador`.
 
 **Resultado duplicado**
 

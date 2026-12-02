@@ -216,7 +216,7 @@ def cmd_experimentos(stub, a):
     with open(RUTA_EXPERIMENTOS) as f:
         exps = json.load(f)
     lineas = ["# Bitacora de experimentos (generada por el sistema)\n",
-              f"Generada el {time.strftime('%Y-%m-%d %H:%M')}. Todos los trabajos se mandaron por el "
+              f"Generada el {time.strftime('%Y-%m-%d %H:%M')} UTC. Todos los trabajos se mandaron por el "
               f"coordinador con `cliente.py experimentos`.\n"]
 
     # primero el conjunto de referencia, si ya estaba corrido sale directo por la idempotencia
@@ -260,7 +260,7 @@ def cmd_experimentos(stub, a):
             val, test = metricas_val_test(met)
             lineas.append(f"| {t['nombre']} | {r.job_id} | {val} | {test} | "
                           f"{met.get('tiempo_entrenamiento', '')} | {res.nodo} |")
-        lineas.append("\n- **Conclusion:** (escribir aqui si se cumplio la hipotesis y que aprendimos)\n")
+        lineas.append("\n- **Conclusion:** se escribe en `BITACORA.md`\n")
 
     os.makedirs(DIR_RESULTADOS, exist_ok=True)
     ruta = os.path.join(DIR_RESULTADOS, "BITACORA_generada.md")

@@ -46,8 +46,8 @@ La particion es por escena (`particion.json`), 6 escenas para entrenar, 2 para v
 |---|---|---|
 | Coordinador con cola de trabajos | coordinador.py (clase Estado y PedirTrabajo) | alguien tiene que saber que trabajos hay, en que estado esta cada uno y en que nodo esta, si no no se pueden reasignar los de un nodo que se cae. Tambien arma las combinaciones del grid y elige la mejor |
 | Health check y heartbeat | nodo.py (latidos), coordinador.py (vigilante), healthcheck.py y los healthcheck del compose | cada nodo manda heartbeat cada 2 seg, si faltan 3 seguidos (6 seg) el coordinador lo marca caido y sus trabajos regresan a la cola. Si un nodo no tiene sus datos manda listo=false y no le damos trabajo. Docker usa el health check para no prender los nodos antes que el coordinador |
-| Timeout | PLAZO_LINEAL, PLAZO_MLP y PLAZO_CNN en el coordinador y timeout= en todas las llamadas grpc | para que un nodo lento no detenga todo. Cada trabajo tiene un plazo segun el modelo (120 seg lineal, 900 mlp, 3600 cnn, se cambian en el compose) y si se vence se reasigna. Las llamadas grpc tambien tienen su plazo para no quedarse colgadas |
-| Retry con backoff | comun.py (con_reintento) | si una llamada falla por algo pasajero (UNAVAILABLE o DEADLINE_EXCEEDED) se vuelve a intentar esperando 0.5, 1, 2, 4 seg con jitter y con un maximo de intentos. El jitter es para que cuando regresa el coordinador no le reintenten todos los nodos al mismo tiempo. Errores como INVALID_ARGUMENT no se reintentan porque van a fallar igual. Se puede reintentar sin miedo porque los trabajos son idempotentes |
+| Timeout | PLAZO_LINEAL, PLAZO_MLP y PLAZO_CNN en el coordinador y timeout= en las llamadas grpc | para que un nodo lento no detenga todo. Cada trabajo tiene un plazo segun el modelo (120 seg lineal, 900 mlp, 3600 cnn, se cambian en el compose) y si se vence se reasigna. Las llamadas grpc tambien tienen su plazo para no quedarse colgadas, menos el stream de eventos del dashboard que se queda abierto a proposito (el coordinador le manda un ping cada segundo) |
+| Retry con backoff | comun.py (con_reintento) | si una llamada falla por algo pasajero (UNAVAILABLE, DEADLINE_EXCEEDED o RESOURCE_EXHAUSTED) se vuelve a intentar esperando 0.5, 1, 2, 4 seg con jitter y con un maximo de intentos. El jitter es para que cuando regresa el coordinador no le reintenten todos los nodos al mismo tiempo. Errores como INVALID_ARGUMENT no se reintentan porque van a fallar igual. Se puede reintentar sin miedo porque los trabajos son idempotentes. El heartbeat y PedirTrabajo no usan con_reintento porque ya se repiten solos (cada 2 seg y en el ciclo del nodo) |
 | Idempotencia (job_id) | comun.py (calcular_job_id), agregar_trabajo y ReportarResultado | esta explicado abajo |
 
 ### Recomendados (usamos 2)
@@ -103,7 +103,7 @@ Lo hicimos como un tablero de control de mision (por lo de voyagers), esta en ht
 
 - contadores de trabajos en cola, corriendo, terminados, fallidos y reasignados
 - **pistas**: cada nodo es una columna con su foco (verde vivo, rojo caido), hace cuanto llego su ultimo heartbeat y cuantos trabajos lleva. Adentro salen los trabajos que esta corriendo con una barra por epoca y la perdida. Si el nodo se cae la pista se pone roja y dice fuera de linea
-- **en cola**: los trabajos pendientes en el orden en que van a salir, con su color por modelo (cnn naranja, mlp azul, lineal verde) y ↺ si ya fueron reasignados
+- **en cola**: los trabajos pendientes en el orden en que llegaron (salen primero las cnn, luego mlp y al final lineal), con su color por modelo (cnn naranja, mlp azul, lineal verde) y ↺ si ya fueron reasignados
 - **bitacora de vuelo**: los trabajos terminados del mas nuevo al mas viejo con su metrica, los reasignados en amarillo. Si se pasa el mouse sale el historial del trabajo
 - **radio**: todos los eventos en vivo (nodo caido, reasignado, duplicado, terminado...)
 
