@@ -1,6 +1,6 @@
 # Bitacora de experimentos
 
-Equipo Los Voyagers: Luis Diego Hernández López, Diego Azariel Angelo Fausto Hernández, Christopher Daniel Banda Hernández
+Equipo Los Voyagers: Diego Azariel Angelo Fausto Hernández, Christopher Daniel Banda Hernández
 
 Todos los trabajos se mandan por el sistema, no a mano:
 

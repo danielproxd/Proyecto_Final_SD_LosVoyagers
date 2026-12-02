@@ -4,7 +4,6 @@ Equipo **Los Voyagers**
 
 | Integrante | Usuario GitHub |
 |---|---|
-| Luis Diego Hernández López | diegolpzdev-eng |
 | Diego Azariel Angelo Fausto Hernández | diegoo132 |
 | Christopher Daniel Banda Hernández | danielproxd |
 

@@ -144,7 +144,7 @@ def reporte():
         print("no hay mediciones todavia")
         return
     L = ["# Reporte de medicion (generado por medir.py)\n",
-         "Equipo Los Voyagers: Luis Diego Hernandez Lopez, Diego Azariel Angelo Fausto Hernandez, "
+         "Equipo Los Voyagers: Diego Azariel Angelo Fausto Hernandez, "
          "Christopher Daniel Banda Hernandez\n",
          f"Generado el {time.strftime('%Y-%m-%d %H:%M')}. Conjunto de referencia: 34 trabajos "
          "(8 lineal, 18 MLP, 8 CNN), semilla 42.\n"]

@@ -1,7 +1,6 @@
 # Reporte de medicion
 
 Equipo Los Voyagers
-- Luis Diego Hernández López
 - Diego Azariel Angelo Fausto Hernández
 - Christopher Daniel Banda Hernández
 

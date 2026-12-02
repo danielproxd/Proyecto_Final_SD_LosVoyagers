@@ -69,7 +69,7 @@ services:
     environment:
       - COORDINADOR=coordinador:50051
     ports:
-      - "8081:8080"           # en la compu de luis el 8080 ya estaba ocupado
+      - "8081:8080"           # en una de las compus el 8080 ya estaba ocupado
     depends_on:
       - coordinador
     deploy:

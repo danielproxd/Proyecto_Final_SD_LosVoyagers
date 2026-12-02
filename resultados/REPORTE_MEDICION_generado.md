@@ -1,6 +1,6 @@
 # Reporte de medicion (generado por medir.py)
 
-Equipo Los Voyagers: Luis Diego Hernandez Lopez, Diego Azariel Angelo Fausto Hernandez, Christopher Daniel Banda Hernandez
+Equipo Los Voyagers: Diego Azariel Angelo Fausto Hernandez, Christopher Daniel Banda Hernandez
 
 Generado el 2026-12-02 14:45. Conjunto de referencia: 34 trabajos (8 lineal, 18 MLP, 8 CNN), semilla 42.
 
